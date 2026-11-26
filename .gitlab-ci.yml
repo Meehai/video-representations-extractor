@@ -89,3 +89,8 @@ vre_repository_e2e_streaming:
   cache: *weights_cache
   script:
     - bash test/vre_repository/end_to_end/vre_streaming/run.sh
+
+vre_repository_e2e_parallel:
+  cache: *weights_cache
+  script:
+    - bash test/vre_repository/end_to_end/vre_parallel/run.sh

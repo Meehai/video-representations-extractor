@@ -23,3 +23,8 @@ build/
 
 # pdoc docs build output (docs/build_docs.sh)
 /public/
+
+here/
+resources/test_video.mp4
+
+
