@@ -93,14 +93,20 @@ vre_dir_analysis root_dir > res.json`
 
 `root_dir` must be like: `[subdir1/[repr1,...,reprn], subdir2[], ... ]`
 
-## vre_gpu_parallel
+## vre_parallel
 
-A script that tries to shard a single video across multiple gpus by dividing the frames equally as per the `--gpus` argument. The outputs are written to the same final VRE directory, so all the other arguments are sent to VRE. If `--frames` is sent to this script, then these frames are used to shard, otherwise the entire video.
+Shards a single video across `--n_workers` processes by splitting the frames equally (the last worker takes the remainder). Each worker is a plain `vre` call writing into the same output directory, so all the other arguments are passed to `vre`. If `--frames L..R` is given, that range is sharded, otherwise the entire video.
+
+- CPU: no `CUDA_VISIBLE_DEVICES` set → each worker runs with `VRE_DEVICE=cpu`.
+- GPU: `CUDA_VISIBLE_DEVICES=0,1,...` (at least 2, distinct, count must equal `--n_workers`) → worker `i` gets GPU `i` and `VRE_DEVICE=cuda`.
+
+`--n_workers` must come before `VIDEO`: everything after `VIDEO` is forwarded to `vre` as-is. Use `--output_dir_exists_mode skip_computed`, since all workers write to the same directory.
 
 Usage:
 
 ```bash
-CUDA_VISIBLE_DEVICES 0,1,2,... vre_gpu_parallel [--frames F1..FN]  <all the other vre args>
+vre_parallel --n_workers 4 VIDEO [--frames L..R] --config_path CFG -o OUT --output_dir_exists_mode skip_computed # CPU
+CUDA_VISIBLE_DEVICES=0,1 vre_parallel --n_workers 2 VIDEO [--frames L..R] <all the other vre args> # GPU
 ```
 
 ## vre_streaming

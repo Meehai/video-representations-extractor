@@ -4,7 +4,7 @@ default_learned_parameters:
 default_io_parameters:
   binary_format: npz
   compress: True
-  image_format: not-set
+  image_format: png
 
 representations:
   rgb:
@@ -113,3 +113,8 @@ representations:
       denoising_steps: 1
       ensemble_size: 1
       processing_resolution: 768
+
+  sift:
+    type: descriptor/sift
+    dependencies: []
+    parameters: {}
