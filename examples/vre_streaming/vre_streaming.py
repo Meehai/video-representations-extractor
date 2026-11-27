@@ -4,6 +4,7 @@ from argparse import ArgumentParser, Namespace
 from datetime import datetime
 from typing import Any
 from pathlib import Path
+from collections import deque
 import socket
 import sys
 import os
@@ -27,6 +28,8 @@ except ImportError:
 
 os.environ["VRE_COLORIZE_SEMSEG_FAST"] = "1"
 os.environ["VRE_PBAR"] = "0"
+
+LATENCIES_MAX_SIZE = 60
 
 class _MPLWindow:
     """Minimal interface for matplotlib to adhere to the write/flush pattern of FileIO used below"""
@@ -75,6 +78,7 @@ def get_args() -> Namespace:
     parser.add_argument("video_path", type=str)
     parser.add_argument("config_path", type=Path)
     # generic parameters
+    parser.add_argument("--representations", nargs="+", help="Subset of representations to run VRE for")
     parser.add_argument("--output_size", nargs=2, type=int, help="h, w", default=[360, 1280])
     parser.add_argument("--disable_hud", action="store_true")
     parser.add_argument("--output_destination", choices=["matplotlib", "socket", "stdout"], default="stdout")
@@ -110,6 +114,10 @@ def main(args: Namespace):
     video = VREVideo(video_path, **_build_reader_kwargs(args))
     logger.debug(video)
     representations = build_representations_from_cfg(args.config_path, get_vre_repository())
+    if args.representations is not None:
+        logger.info(f"Explicit subset provided: {args.representations}. Exporting only these.")
+        name_to_repr = {r.name: r for r in representations}
+        representations = [name_to_repr[name] for name in args.representations]
 
     for r in [_r for _r in representations if isinstance(_r, LearnedRepresentationMixin)]:
         r.vre_setup()
@@ -125,9 +133,11 @@ def main(args: Namespace):
     else:
         write_buffer = sys.stdout.buffer
 
-    ixs = range(len(video)) # Note: suport important to not do list() here because len(fd_frame_reader)==2**31
+    latencies = deque(maxlen=LATENCIES_MAX_SIZE)
+    fps = 0
     while True:
-        for ix in ixs:
+        # Note: suport important to not do list() here because len(fd_frame_reader)==2**31
+        for ix in range(len(video)):
             now = datetime.now()
             try:
                 res = vre[ix]
@@ -136,12 +146,14 @@ def main(args: Namespace):
             except StopIteration as e:
                 logger.info(f"StopIteration raised at {ix=}. Exitting.")
                 raise e
-            img = _get_img(res, args.disable_hud, title=f"Frame: {ix}.", output_size=args.output_size)
+            if ix % (LATENCIES_MAX_SIZE // 2) == 0 and len(latencies) > 0:
+                fps = len(latencies) / sum(latencies)
+            img = _get_img(res, args.disable_hud, title=f"Frame: {ix}. FPS: {fps:.2f}", output_size=args.output_size)
             write_buffer.write(img.tobytes() if not isinstance(write_buffer, _MPLWindow) else img)
             write_buffer.flush()
 
-            if (diff := (1 / video.fps) - (datetime.now() - now).total_seconds()) > 0:
-                time.sleep(diff)
+            latencies.append(took := (datetime.now() - now).total_seconds())
+            time.sleep(max((1 / video.fps) - took, 0))
 
 if __name__ == "__main__":
     main(get_args())

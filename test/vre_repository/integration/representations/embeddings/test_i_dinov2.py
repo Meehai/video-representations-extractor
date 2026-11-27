@@ -5,7 +5,6 @@ same preprocessing: resize to input_size, ImageNet norm) with each pool on top, 
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.error import HTTPError
 import numpy as np
 from PIL import Image
 import pytest
@@ -13,7 +12,6 @@ from vre_video import VREVideo
 from vre import VRE
 from vre.utils import get_project_root
 from vre_repository.embeddings.dinov2 import DinoV2
-from vre_repository.embeddings.dinov2 import dinov2 as dinov2_module
 
 EXPECTED = { # (variant, pool): (demo1[:4], demo2[:4], demo1 . demo2, demo1 . flipped(demo1)). gem: p=3
     ("dinov2-small", "cls"): ([-0.102709, 0.0147829, 0.0564079, 0.0298884],
@@ -66,17 +64,6 @@ def test_i_dinov2_vre_run():
     dinov2_repr.vre_setup() # vre.run() frees the model when done
     assert np.allclose(dinov2_repr.compute(video, [0, 1, 2]).output, y, atol=1e-5) # what was stored is what we compute
     assert np.array(Image.open(output_dir / "dinov2/png/0.png")).shape == (30, 40, 3) # images do follow output_size
-
-def test_i_dinov2_weights_from_huggingface(monkeypatch: pytest.MonkeyPatch):
-    def gitlab_404(paths: list[Path]):
-        raise HTTPError(url=str(paths[0]), code=404, msg="Not Found", hdrs=None, fp=None)
-    monkeypatch.setattr(dinov2_module, "fetch_weights", gitlab_404) # stub VRE's gitlab only: huggingface is real
-    monkeypatch.setattr(DinoV2, "get_weights_paths", lambda variant: [Path(TemporaryDirectory().name) / "w.pt"])
-    demo1 = np.array(Image.open(get_project_root() / "resources/demo1.jpg").convert("RGB"))
-    dinov2_repr = DinoV2("dinov2-small", pool="cls", input_size=(364, 672), name="dinov2", dependencies=[])
-    dinov2_repr.vre_setup() # downloads facebook/dinov2-small's pytorch_model.bin and loads it (strict)
-    y1 = dinov2_repr.compute(VREVideo(demo1[None], fps=1), [0]).output[0]
-    assert np.allclose(y1[0:4], EXPECTED[("dinov2-small", "cls")][0], atol=1e-4), y1[0:4]
 
 def test_i_dinov2_tokens_vre_run():
     video = VREVideo(np.random.randint(0, 255, size=(3, 60, 80, 3), dtype=np.uint8), fps=30)

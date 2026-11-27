@@ -1,5 +1,4 @@
 """Dexined representation."""
-from pathlib import Path
 import numpy as np
 import torch as tr
 from overrides import overrides
@@ -35,7 +34,7 @@ class DexiNed(EdgesRepresentation, LearnedRepresentationMixin):
     @overrides
     def get_weights_paths(variant: str | None = None) -> list[str]:
         assert variant is None, variant
-        return [Path(__file__).parent / "weights/dexined.pth"]
+        return ["edges/dexined/weights/dexined.pth"]
 
     @overrides
     def vre_setup(self, load_weights: bool = True):

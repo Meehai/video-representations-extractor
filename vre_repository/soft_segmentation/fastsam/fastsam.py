@@ -93,8 +93,8 @@ class FastSam(SoftSegmentationRepresentation, LearnedRepresentationMixin):
     @overrides
     def get_weights_paths(variant: str | None = None) -> list[str]:
         match variant:
-            case "fastsam-x": return [Path(__file__).parent / "weights/FastSAM-x.pt"]
-            case "fastsam-s": return [Path(__file__).parent / "weights/FastSAM-s.pt"]
+            case "fastsam-x": return ["soft_segmentation/fastsam/weights/FastSAM-x.pt"]
+            case "fastsam-s": return ["soft_segmentation/fastsam/weights/FastSAM-s.pt"]
             case "testing": return []
             case _: raise NotImplementedError(variant)
 
