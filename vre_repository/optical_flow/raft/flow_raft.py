@@ -1,5 +1,4 @@
 """FlowRaft representation"""
-from pathlib import Path
 import numpy as np
 import torch as tr
 from torch.nn import functional as F
@@ -48,7 +47,7 @@ class FlowRaft(OpticalFlowRepresentation, LearnedRepresentationMixin):
     @overrides
     def get_weights_paths(variant: str | None = None) -> list[str]:
         assert variant is None, variant
-        return [Path(__file__).parent / "weights/raft-things.ckpt"]
+        return ["optical_flow/raft/weights/raft-things.ckpt"]
 
     @overrides
     def vre_setup(self, load_weights: bool = True):

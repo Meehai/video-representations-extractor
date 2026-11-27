@@ -64,7 +64,7 @@ class SafeUAV(SemanticRepresentation, LearnedRepresentationMixin):
     @overrides
     def get_weights_paths(variant: str | None = None) -> list[str]:
         assert variant is not None and variant != "testing", variant
-        return [Path(__file__).parent / f"weights/{variant}.ckpt"]
+        return [f"semantic_segmentation/safeuav/weights/{variant}.ckpt"]
 
     @overrides
     def vre_setup(self, load_weights: bool = True):

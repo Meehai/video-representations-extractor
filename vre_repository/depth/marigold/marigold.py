@@ -42,14 +42,14 @@ class Marigold(DepthRepresentation, LearnedRepresentationMixin):
     @overrides
     def get_weights_paths(variant: str | None = None) -> list[str]:
         assert variant is not None, variant
-        vae_path = Path(__file__).parent / "weights/vae.pt"
+        vae_path = "depth/marigold/weights/vae.pt"
         match variant:
             case "marigold-lcm-v1-0":
                 unet_path = [
-                    Path(__file__).parent / "weights/marigold-lcm-v1-0_unet.pt/0000.pt",
-                    Path(__file__).parent / "weights/marigold-lcm-v1-0_unet.pt/0001.pt",
-                    Path(__file__).parent / "weights/marigold-lcm-v1-0_unet.pt/0002.pt",
-                    Path(__file__).parent / "weights/marigold-lcm-v1-0_unet.pt/0003.pt",
+                    "depth/marigold/weights/marigold-lcm-v1-0_unet.pt/0000.pt",
+                    "depth/marigold/weights/marigold-lcm-v1-0_unet.pt/0001.pt",
+                    "depth/marigold/weights/marigold-lcm-v1-0_unet.pt/0002.pt",
+                    "depth/marigold/weights/marigold-lcm-v1-0_unet.pt/0003.pt",
                 ]
                 return [vae_path, unet_path]
             case _: raise NotImplementedError(variant)

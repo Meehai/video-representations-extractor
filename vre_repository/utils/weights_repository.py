@@ -1,31 +1,28 @@
 """Weights Repository module for Learnable Representations in the default repository"""
 from pathlib import Path
+import os
 
 import torch as tr
-from vre.utils import fetch, is_git_lfs
+from vre.utils import fetch, get_project_root
 from vre.logger import vre_logger as logger
 
-REPO_URL = "https://gitlab.com/video-representations-extractor/video-representations-extractor"
-VRE_REPO_URL = f"{REPO_URL}/-/raw/master/vre_repository"
+WEIGHTS_URL = "https://huggingface.co/datasets/Meehai/vre-weights-repository/resolve/main"
+WEIGHTS_DIR = Path(os.getenv("VRE_WEIGHTS_DIR", get_project_root() / "vre_weights"))
 
-def fetch_weights(paths: list[str | Path]) -> list[Path]:
+def fetch_weights(paths: list[str | list[str]]) -> list[Path]:
     """
-    Fetches weights for a representation from the repository (if needed) and returns the local path.
-    The paths must be of the format: "/path/to/vre_repository/..representation../weights/ckpt(s)".
+    Fetches weights from the weights repository if missing in VRE_WEIGHTS_DIR. Returns the local paths.
+    Paths are relative to the weights repository: "<repr>/weights/<ckpt>".
     """
     assert isinstance(paths, list), (paths, type(paths))
-    assert all(isinstance(p, (str, Path, list)) for p in paths), paths
-    assert all(str(x).find("/vre_repository/") for x in paths), paths
+    assert all(isinstance(p, (str, list)) for p in paths), paths
     res = []
     for path in paths:
         if isinstance(path, list):
             res.append(fetch_weights(path))
-        else:
-            if not Path(path).exists() or is_git_lfs(Path(path)):
-                src = VRE_REPO_URL + str(path)[str(path).index("vre_repository")+14:]
-                res.append(fetch(src, path))
-            else:
-                res.append(path)
+            continue
+        local_path = WEIGHTS_DIR / path
+        res.append(local_path if local_path.exists() else fetch(f"{WEIGHTS_URL}/{path}", local_path))
     return res
 
 def vre_load_weights(path: Path | list[Path | str]) -> dict[str, tr.Tensor]:

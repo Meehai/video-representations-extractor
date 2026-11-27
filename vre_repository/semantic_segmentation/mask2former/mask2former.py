@@ -58,9 +58,9 @@ class Mask2Former(SemanticRepresentation, LearnedRepresentationMixin):
     @overrides
     def get_weights_paths(variant: str | None = None) -> list[str]:
         match variant:
-            case "49189528_0": return [Path(__file__).parent / "weights/49189528_0.ckpt"]
-            case "49189528_1": return [Path(__file__).parent / "weights/49189528_1.ckpt"]
-            case "47429163_0": return [Path(__file__).parent / "weights/47429163_0.ckpt"]
+            case "49189528_0": return ["semantic_segmentation/mask2former/weights/49189528_0.ckpt"]
+            case "49189528_1": return ["semantic_segmentation/mask2former/weights/49189528_1.ckpt"]
+            case "47429163_0": return ["semantic_segmentation/mask2former/weights/47429163_0.ckpt"]
             case _: raise NotImplementedError(variant)
 
     @overrides

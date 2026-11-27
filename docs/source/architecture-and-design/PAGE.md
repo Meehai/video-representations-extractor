@@ -94,7 +94,7 @@ representation.
 ## Relevant env variables
 
 - `VRE_WEIGHTS_DIR` The path where the weights are downloaded from the weights repository. If not set, will be defaulted
-in the root of the project in a resources dir.
+to `vre_weights/` in the root of the project.
 - `VRE_DEVICE` Some default cfgs will use this to set the device of representations. Usage is:
  `VRE_DEVICE=cuda CUDA_VISIBLE_DEVICES=0 vre ...`. You can of course update the yaml config files to not use this
  pattern.

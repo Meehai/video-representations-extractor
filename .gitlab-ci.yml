@@ -5,9 +5,9 @@ variables:
   CACHE_COMPRESSION_LEVEL: "fastest" # checkpoints don't compress: don't spend time trying
 
 .weights_cache: &weights_cache
-  key: weights-v1-$CI_JOB_NAME
+  key: weights-v2-$CI_JOB_NAME
   paths:
-    - vre_repository/**/weights/
+    - vre_weights/
   unprotect: true # master (protected) and MR branches share the cache
   when: always # keep what was downloaded even if the tests fail
 
@@ -26,7 +26,6 @@ before_script:
   # checks out a text pointer; download the real video so the e2e tests can use it directly.
   - curl -fL "https://gitlab.com/open-visual-robotics/video-representations-extractor/-/raw/master/resources/test_video.mp4" -o resources/test_video.mp4
   - export VRE_ROOT=`pwd`
-  - export VRE_WEIGHTS_DIR=$VRE_ROOT/weights
   - export VRE_LOGLEVEL=3
   - export PATH="$PATH:$VRE_ROOT/cli"
   # vre + vre_repository with the CPU-only torch build (setup.py is the single source of truth for deps)
@@ -56,7 +55,6 @@ vre_unit_integration:
     - apt-get update
     - apt-get install -y ffmpeg fonts-open-sans graphviz
     - export VRE_ROOT=`pwd`
-    - export VRE_WEIGHTS_DIR=$VRE_ROOT/weights
     - export VRE_LOGLEVEL=3
     - export VRE_COLORIZE_SEMSEG_FAST=1
     - export PATH="$PATH:$VRE_ROOT/cli"

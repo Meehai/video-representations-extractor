@@ -17,6 +17,7 @@ from transformers import AutoModel
 from vre_video import VREVideo
 from vre.utils import get_project_root
 from vre_repository.embeddings.dinov2 import DinoV2
+from vre_repository.utils import fetch_weights
 from vre_repository.embeddings.dinov2.dinov2_impl import Dinov2Model
 
 parser = ArgumentParser()
@@ -35,7 +36,7 @@ for variant in args.variants:
     hf = AutoModel.from_pretrained(f"facebook/{variant}", attn_implementation="sdpa").eval()
     port = Dinov2Model(*{"dinov2-small": (384, 12, 6), "dinov2-base": (768, 12, 12),
                          "dinov2-large": (1024, 24, 16)}[variant]).eval()
-    port.load_state_dict(tr.load(DinoV2.get_weights_paths(variant)[0], map_location="cpu"))
+    port.load_state_dict(tr.load(fetch_weights(DinoV2.get_weights_paths(variant))[0], map_location="cpu"))
     assert list(hf.state_dict()) == list(port.state_dict())
     for h, w in [(518, 518), (224, 224), (378, 672), (672, 378), (126, 70)]:
         x = tr.randn(2, 3, h, w)

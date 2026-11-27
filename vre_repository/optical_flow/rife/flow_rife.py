@@ -1,5 +1,4 @@
 """FlowRife representation"""
-from pathlib import Path
 import numpy as np
 import torch as tr
 import torch.nn.functional as F
@@ -40,9 +39,9 @@ class FlowRife(OpticalFlowRepresentation, LearnedRepresentationMixin):
     def get_weights_paths(variant: str | None = None) -> list[str]:
         assert variant is None, variant
         return [
-            Path(__file__).parent / "weights/contextnet.ckpt",
-            Path(__file__).parent / "weights/unet.ckpt",
-            Path(__file__).parent / "weights/flownet.ckpt"
+            "optical_flow/rife/weights/contextnet.ckpt",
+            "optical_flow/rife/weights/unet.ckpt",
+            "optical_flow/rife/weights/flownet.ckpt"
         ]
 
     @overrides

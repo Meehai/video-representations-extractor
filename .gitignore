@@ -13,7 +13,6 @@ dist/
 *.egg-info
 example/
 logs*.txt
-weights/
 examples/workingdir
 build/
 *.log
@@ -26,5 +25,5 @@ build/
 
 here/
 resources/test_video.mp4
-
+vre_weights/
 
