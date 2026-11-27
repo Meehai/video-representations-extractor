@@ -22,6 +22,8 @@ ffplay \
   -framerate 30 -
 ```
 
+Note: you can also add `--realtime` so the frames are processed at video FPS speed, not frame by frame.
+
 ## MPV/VLC (via ffmpeg+TCP stream)
 
 ```bash

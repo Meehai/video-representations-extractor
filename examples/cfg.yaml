@@ -124,13 +124,13 @@ representations:
     dependencies: []
     parameters:
       disk_data_argmax: False
-      variant: ${oc.env:MODEL_VARIANT,model_150k}
+      variant: ${oc.env:SAFUEAV_MODEL_VARIANT,model_150k}
 
   dinov2:
     type: embeddings/dinov2
     dependencies: []
     parameters:
       variant: dinov2-small
-      pool: none
+      pool: ${oc.env:DINOV2_POOL,mean}
       gem_p: 3
       input_size: [378, 672]
