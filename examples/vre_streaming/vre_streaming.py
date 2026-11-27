@@ -29,7 +29,7 @@ except ImportError:
 os.environ["VRE_COLORIZE_SEMSEG_FAST"] = "1"
 os.environ["VRE_PBAR"] = "0"
 
-LATENCIES_MAX_SIZE = 60
+LATENCIES_MAX_SIZE = 30
 
 class _MPLWindow:
     """Minimal interface for matplotlib to adhere to the write/flush pattern of FileIO used below"""
@@ -78,6 +78,7 @@ def get_args() -> Namespace:
     parser.add_argument("video_path", type=str)
     parser.add_argument("config_path", type=Path)
     # generic parameters
+    parser.add_argument("--realtime", action="store_true")
     parser.add_argument("--representations", nargs="+", help="Subset of representations to run VRE for")
     parser.add_argument("--output_size", nargs=2, type=int, help="h, w", default=[360, 1280])
     parser.add_argument("--disable_hud", action="store_true")
@@ -134,11 +135,13 @@ def main(args: Namespace):
         write_buffer = sys.stdout.buffer
 
     latencies = deque(maxlen=LATENCIES_MAX_SIZE)
-    fps = 0
+    processing_time = 0
+    start = datetime.now()
     while True:
         # Note: suport important to not do list() here because len(fd_frame_reader)==2**31
-        for ix in range(len(video)):
+        for i in range(len(video)):
             now = datetime.now()
+            ix = int((now - start).total_seconds() * video.fps) % len(video) if args.realtime else i
             try:
                 res = vre[ix]
                 if isinstance(video.reader, FdFrameReader): # for streaming, we use the internal counter for frame ix
@@ -147,8 +150,9 @@ def main(args: Namespace):
                 logger.info(f"StopIteration raised at {ix=}. Exitting.")
                 raise e
             if ix % (LATENCIES_MAX_SIZE // 2) == 0 and len(latencies) > 0:
-                fps = len(latencies) / sum(latencies)
-            img = _get_img(res, args.disable_hud, title=f"Frame: {ix}. FPS: {fps:.2f}", output_size=args.output_size)
+                processing_time = sum(latencies) / len(latencies)
+            img = _get_img(res, args.disable_hud, title=f"Frame: {ix}. Processing: {processing_time:.2f}ms",
+            output_size=args.output_size)
             write_buffer.write(img.tobytes() if not isinstance(write_buffer, _MPLWindow) else img)
             write_buffer.flush()
 

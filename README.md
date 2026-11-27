@@ -6,10 +6,10 @@ Documentation at: [link](https://video-representations-extractor.gitlab.io/video
 
 ### Installation
 
-```python
+```bash
 conda create -n vre python=3.12 anaconda # CI runs 3.12; setup.py requires >=3.11
 pip install video-representations-extractor
-[VRE_DEVICE=cuda CUDA_VISIBLE_DEVICES=0] vre example/video.mp4 --connfig_path example/cfg.yaml -o example/
+[VRE_DEVICE=cuda CUDA_VISIBLE_DEVICES=0] vre example/video.mp4 --config_path example/cfg.yaml -o example/output
 ```
 
 For more details, see the [usage and installation page](docs/source/introduction-and-installation/PAGE.md).
