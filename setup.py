@@ -3,7 +3,7 @@ from pathlib import Path
 from setuptools import setup, find_packages
 
 NAME = "video-representations-extractor"
-VERSION = "1.20.5"
+VERSION = "1.20.6"
 DESCRIPTION = "Video Representations Extractor (VRE) for computing algorithmic or neural representations of each frame."
 URL = "https://gitlab.com/video-representations-extractor/video-representations-extractor"
 
@@ -61,8 +61,8 @@ setup(
         "tqdm==4.66.5",
         "graphviz==0.20.3",
         # torch is used just in vre_repository/ not in core vre
-        "torch>=2.9.0,<3.0.0",
-        "torchvision>=0.24.0,<1.0.0",
+        "torch>=2.5.0,<3.0.0",
+        "torchvision>=0.20.0,<1.0.0",
     ],
     extras_require={
         "cpu": [
