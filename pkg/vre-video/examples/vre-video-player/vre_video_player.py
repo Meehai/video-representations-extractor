@@ -8,7 +8,7 @@ import tkinter as tk
 from argparse import ArgumentParser, Namespace
 from queue import Queue, Empty
 from datetime import datetime
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 import time
 import sys
 import threading
@@ -167,8 +167,9 @@ def main(args: Namespace):
     if args.video_path == "-":
         reader_kwargs = {"resolution": args.input_size, "fps": args.fps, "async_worker": True}
     video = VREVideo(args.video_path, **reader_kwargs)
-    video_state = VideoState(frame_shape=video.frame_shape, total_frames=len(video),
-                             fps=video.fps, video_path=args.video_path)
+    video_state = VideoState(frame_shape=video.frame_shape, total_frames=len(video), fps=video.fps,
+                             video_path=args.video_path, font_size=args.hud_font_size,
+                             font_color=(args.hud_font_color or (255, 0, 0)))
     VideoPlayer(q, video_state).start()
     read_loop(video, video_state, q)
 
