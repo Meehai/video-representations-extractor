@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Any
 from pathlib import Path
 from collections import deque
+from queue import Queue
 import socket
 import sys
 import os
@@ -17,40 +18,33 @@ from image_utils import image_resize
 from vre import VRE, ReprOut
 from vre.representations import build_representations_from_cfg
 from vre.representations.mixins import LearnedRepresentationMixin
-# from vre.utils import get_project_root
+from vre.utils import get_project_root
 from vre.logger import vre_logger as logger
 from vre_repository.vre_image_utils import collage_fn, image_add_title
 from vre_repository import get_vre_repository
 
-try: # pylint: disable=all
-    import matplotlib.pyplot as plt
-except ImportError:
-    logger.error("Matplotlib not installed. Cannot use --output_destination=matplotlib")
-
-# sys.path.append(f"{get_project_root()}/pkg/vre-video/examples/vre-video-player")
-# from vre_video_player import 
+sys.path.append(f"{get_project_root()}/pkg/vre-video/examples/vre-video-player")
+from vre_video_player import VideoPlayer, VideoState
 
 os.environ["VRE_COLORIZE_SEMSEG_FAST"] = "1"
 os.environ["VRE_PBAR"] = "0"
 
 LATENCIES_MAX_SIZE = 30
-OUTPUT_DESTINATIONS = ["matplotlib", "socket", "stdout", "vre_video_player"]
+OUTPUT_DESTINATIONS = ["socket", "stdout", "vre_video_player"]
+TIMEOUT_WRITE_S = 1
 
-class _MPLWindow:
-    """Minimal interface for matplotlib to adhere to the write/flush pattern of FileIO used below"""
-    def __init__(self, *args, output_size: tuple[int, int, int], **kwargs):
-        self.figure = plt.figure(*args, **kwargs)
-        self.ax = self.figure.gca()
-        plt.ion()
+class _VREVideoWindow:
+    def __init__(self, output_size: tuple[int, int, int], fps: float):
+        video_state = VideoState(frame_shape=(*output_size, 3), total_frames=-1, fps=fps)
         self.output_size = output_size
+        self.q = Queue(maxsize=1)
+        self.video_player = VideoPlayer(self.q, video_state).start()
     def write(self, data: bytes):
         """write the image to the figure"""
-        plt.imshow(np.frombuffer(data, "uint8").reshape(*self.output_size, 3))
+        img = np.frombuffer(data, "uint8").reshape(*self.output_size, 3)
+        self.q.put(img, timeout=TIMEOUT_WRITE_S)
     def flush(self):
         """flushes the figure"""
-        plt.draw()
-        plt.pause(0.00001)
-        plt.clf()
 
 def _get_img(res: dict[str, ReprOut], disable_hud: bool, title: str, output_size: tuple[int, int]) -> np.ndarray | None:
     repr_names = list(res.keys())
@@ -88,7 +82,7 @@ def get_args() -> Namespace:
     parser.add_argument("--representations", nargs="+", help="Subset of representations to run VRE for")
     parser.add_argument("--output_size", nargs=2, type=int, help="h, w", default=[360, 1280])
     parser.add_argument("--disable_hud", action="store_true")
-    parser.add_argument("--output_destination", choices=OUTPUT_DESTINATIONS, default="stdout")
+    parser.add_argument("--output_destination", choices=OUTPUT_DESTINATIONS, default="vre_video_player")
     # parameters for video_path='-' or video_path='tcp://ip:port'
     parser.add_argument("--input_size", nargs=2, type=int)
     parser.add_argument("--disable_async_worker", action="store_true",
@@ -132,13 +126,11 @@ def main(args: Namespace):
     vre.set_compute_params(batch_size=1)
     vre.set_io_parameters(image_format="png", output_size=video.shape[1:3], binary_format="npz", compress=False)
 
-    if args.output_destination == "matplotlib":
-        write_buffer = _MPLWindow(figsize=(12, 6), output_size=args.output_size)
+    if args.output_destination == "vre_video_player":
+        write_buffer = _VREVideoWindow(output_size=args.output_size, fps=video.fps)
     elif args.output_destination == "socket":
         assert hasattr(video_path, "write") and hasattr(video_path, "flush"), type(video_path)
         write_buffer = video_path
-    elif args.output_destination == "vre_video_player":
-        pass
     elif args.output_destination == "stdout":
         write_buffer = sys.stdout.buffer
     else:

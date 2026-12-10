@@ -9,6 +9,7 @@ import tkinter as tk
 from argparse import ArgumentParser, Namespace
 from queue import Queue, Empty
 from datetime import datetime
+from dataclasses import dataclass, field
 import time
 import sys
 import threading
@@ -21,79 +22,66 @@ from vre_video import VREVideo
 TIMEOUT_READ_S = 2
 TIMEOUT_WRITE_S = 0.5
 
-class VideoContainer:
-    """Video Container class. Holds the state of the video player shared by the UI and the reading thread"""
-    def __init__(self, video: VREVideo, font_size: float | None = None, font_color: tuple[int, int, int] | None = None):
-        self.video = video
-        self.fps_multiplier: float = 1.0
-        self._current_frame: int = 0
-        self.is_paused: bool = False
-        self.font_color = tuple(font_color or (255, 0, 0))
-        self.font_size = font_size or max(10, self.frame_shape[1] // 50)
+@dataclass
+class VideoState:
+    """Holds the state of the video. Shared by the UI and the read_loop (main reading thread)"""
+    frame_shape: tuple[int, int, int]
+    total_frames: int
+    fps: float
+    fps_multiplier: float = 1.0
+    is_paused: bool = False
+    font_color: tuple[int, int, int] = (255, 0, 0)
+    font_size: int | None = None
+    current_frame: int = 0
+    video_path: str = ""
+    stats_path: str | None = None
+    stats: list = field(default_factory=list)
+    show_hud: bool = True
 
-    @property
-    def fps(self) -> float:
-        """The fps of the video"""
-        return self.video.fps
-
-    @property
-    def frame_shape(self) -> tuple[int, int, int]:
-        """The frame shape of the video"""
-        return self.video.frame_shape
-
-    @property
-    def current_frame(self):
-        """the current frame of the video"""
-        return self._current_frame
-
-    @current_frame.setter
-    def current_frame(self, current_frame: int):
-        if not 0 <= current_frame < len(self.video):
-            logger.info(f"Frame {current_frame} wanted which is wrong ({len(self.video)=}). Resetting to 0.")
-            current_frame = 0
-        self._current_frame = int(current_frame)
+    def __post_init__(self):
+        self.font_size = self.font_size or max(10, self.frame_shape[1] // 50)
 
 class VideoPlayer(threading.Thread):
     """with the help of the chat-ge-pe-tees"""
-    def __init__(self, queue: Queue, video_container: VideoContainer):
+    def __init__(self, queue: Queue, video_state: VideoState):
         super().__init__()
         self.queue = queue
-        self.video_container = video_container
-        self.show_stats = True
-        self.frame_counter = 0
-        self.fps_counter = np.full(100, dtype=np.float32, fill_value=float("nan"))
+        self.video_state = video_state
+
         self.root: tk.Tk | None = None
         self.canvas: tk.Canvas | None = None
+        self._frame_counter = 0
+        self._fps_counter = np.full(100, dtype=np.float32, fill_value=float("nan"))
 
     def on_key_press(self, e: tk.Event):
         """event callback for key presses"""
         if e.char == "-":
-            self.video_container.fps_multiplier = max(self.video_container.fps_multiplier / 2, 0.25)
-            logger.info(f"Speed: {self.video_container.fps_multiplier}x")
+            self.video_state.fps_multiplier = max(self.video_state.fps_multiplier / 2, 0.25)
+            logger.info(f"Speed: {self.video_state.fps_multiplier}x")
         if e.char == "=":
-            self.video_container.fps_multiplier = min(self.video_container.fps_multiplier * 2, 4.0)
-            logger.info(f"Speed: {self.video_container.fps_multiplier}x")
+            self.video_state.fps_multiplier = min(self.video_state.fps_multiplier * 2, 4.0)
+            logger.info(f"Speed: {self.video_state.fps_multiplier}x")
         if e.keycode == 9: # esc
             self.root.destroy()
         if e.keycode == 65: # space
-            self.video_container.is_paused = not self.video_container.is_paused
+            self.video_state.is_paused = not self.video_state.is_paused
         if e.keycode == 113: # left arrow -> jump half a second back
-            logger.debug((self.video_container.current_frame,
-                          round(self.video_container.current_frame - self.video_container.fps // 3)))
-            self.video_container.current_frame = self.video_container.current_frame - self.video_container.fps // 3
+            logger.debug((self.video_state.current_frame,
+                          round(self.video_state.current_frame - self.video_state.fps // 3)))
+            self.video_state.current_frame = int(self.video_state.current_frame - self.video_state.fps // 3)
         if e.keycode == 114: # right arrow -> jump half a second forward
-            logger.debug((self.video_container.current_frame,
-                          round(self.video_container.current_frame + self.video_container.fps // 3)))
-            self.video_container.current_frame = self.video_container.current_frame + self.video_container.fps // 3
+            logger.debug((self.video_state.current_frame,
+                          round(self.video_state.current_frame + self.video_state.fps // 3)))
+            self.video_state.current_frame = int(self.video_state.current_frame + self.video_state.fps // 3)
         if e.char == "i":
-            self.show_stats = not self.show_stats
+            self.video_state.show_hud = not self.video_state.show_hud
 
     def run(self):
         """main loop of the window thread"""
         self.root = tk.Tk()
-        self.root.title(self.video_container.video.path)
-        self.canvas = tk.Canvas(self.root, width=self.video_container.frame_shape[1],
-                                height=self.video_container.frame_shape[0])
+        self.root.title(self.video_state.video_path)
+        self.canvas = tk.Canvas(self.root, width=self.video_state.frame_shape[1],
+                                height=self.video_state.frame_shape[0])
         self.canvas.pack()
         self.canvas.bind("<KeyPress>", self.on_key_press)
         self.canvas.focus_set()
@@ -102,48 +90,46 @@ class VideoPlayer(threading.Thread):
             self.root.update()
             now = datetime.now()
             try:
-                img_arr = self.queue.get(block=True, timeout=TIMEOUT_READ_S * 10**(self.frame_counter == 0)) # * 10s
+                img_arr = self.queue.get(block=True, timeout=TIMEOUT_READ_S * 10**(self._frame_counter == 0)) # * 10s
             except Empty:
                 logger.warning("Empty queue. Exitting")
                 self.root.destroy()
                 break
-            if self.show_stats:
-                avg_fps = np.nanmean(self.fps_counter) if self.frame_counter > 0 else 0
+            if self.video_state.show_hud:
+                avg_fps = np.nanmean(self._fps_counter) if self._frame_counter > 0 else 0
                 text = ""
-                if self.video_container.current_frame != 0:
-                    text = f"Frame: {self.video_container.current_frame}. "
+                if self.video_state.current_frame != 0:
+                    text = f"Frame: {self.video_state.current_frame}. "
                 text += f"Avg fps: {avg_fps:.2f}"
-                img_arr = image_add_text(img_arr, text=text, position=(0, 18),
-                                         font_size_px=self.video_container.font_size,
-                                         font_color=self.video_container.font_color)
+                img_arr = image_add_text(img_arr, text=text, position=(0, 18), font_size_px=self.video_state.font_size,
+                                         font_color=self.video_state.font_color)
 
             photo = ImageTk.PhotoImage(image=Image.fromarray(img_arr))
             self.canvas.create_image(0, 0, anchor=tk.NW, image=photo)
-            self.frame_counter += 1
-            if self.show_stats and not self.video_container.is_paused:
+            self._frame_counter += 1
+            if not self.video_state.is_paused:
                 took = (datetime.now() - now).total_seconds()
-                self.fps_counter[self.frame_counter % len(self.fps_counter)] = 1 / took
+                self._fps_counter[self._frame_counter % len(self._fps_counter)] = 1 / took
 
-def read_loop(video_container: VideoContainer, q: Queue, stats: list[str], stats_path: str | None):
+def read_loop(video: VREVideo, video_state: VideoState, q: Queue):
     """simply reads the current frame as given by video.current_frame and writes to the queue."""
-    video = video_container.video
     while True:
         try:
-            q.put(video[video_container.current_frame], timeout=TIMEOUT_WRITE_S)
+            q.put(video[video_state.current_frame], timeout=TIMEOUT_WRITE_S)
         except Exception as e:
             logger.info(f"Program closed: {e}")
             sys.exit(0)
-        if stats_path is not None:
-            stats.append(datetime.now().replace(tzinfo=None).isoformat())
-            if len(stats) % 100 == 0 and len(stats) > 0:
-                with open(stats_path, "w" if len(stats) == 100 else "a") as fp:
-                    fp.write("frame,timestmap\n"+"\n".join(f"{i},{row}" for i, row in enumerate(stats)))
-        if video_container.is_paused:
-            next_frame = video_container.current_frame
-        else:
-            next_frame = (video_container.current_frame + 1) % len(video)
-        video_container.current_frame = next_frame
-        time.sleep(1 / (video.fps * video_container.fps_multiplier))
+
+        if video_state.stats_path is not None:
+            raise NotImplementedError
+            # stats.append(datetime.now().replace(tzinfo=None).isoformat())
+            # if len(stats) % 100 == 0 and len(stats) > 0:
+            #     with open(stats_path, "w" if len(stats) == 100 else "a") as fp:
+            #         fp.write("frame,timestmap\n"+"\n".join(f"{i},{row}" for i, row in enumerate(stats)))
+
+        next_frame = (video_state.current_frame + (not video_state.is_paused)) % len(video)  # +0 or +1
+        video_state.current_frame = int(next_frame)
+        time.sleep(1 / (video.fps * video_state.fps_multiplier))
 
 def get_args() -> Namespace:
     """cli args"""
@@ -167,10 +153,10 @@ def main(args: Namespace):
     if args.video_path == "-":
         reader_kwargs = {"resolution": args.input_size, "fps": args.fps, "async_worker": True}
     video = VREVideo(args.video_path, **reader_kwargs)
-    video_container = VideoContainer(video, font_size=args.hud_font_size, font_color=args.hud_font_color)
-    VideoPlayer(q, video_container).start()
-    stats = None if args.stats_path is None else []
-    read_loop(video_container, q, stats, args.stats_path)
+    video_state = VideoState(frame_shape=video.frame_shape, total_frames=len(video),
+                             fps=video.fps, video_path=args.video_path, stats_path=args.stats_path)
+    VideoPlayer(q, video_state).start()
+    read_loop(video, video_state, q)
 
 if __name__ == "__main__":
     main(get_args())
