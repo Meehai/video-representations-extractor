@@ -2,7 +2,7 @@
 
 **Created**: 2026-12-09
 **Priority**: 2
-**Closed**: n/a
+**Closed**: 2026-12-10
 
 **Labels**: representation
 
