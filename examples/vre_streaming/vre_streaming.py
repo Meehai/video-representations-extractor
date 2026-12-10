@@ -34,6 +34,7 @@ os.environ["VRE_COLORIZE_SEMSEG_FAST"] = "1"
 os.environ["VRE_PBAR"] = "0"
 
 LATENCIES_MAX_SIZE = 30
+OUTPUT_DESTINATIONS = ["matplotlib", "socket", "stdout", "vre_video_player"]
 
 class _MPLWindow:
     """Minimal interface for matplotlib to adhere to the write/flush pattern of FileIO used below"""
@@ -87,7 +88,7 @@ def get_args() -> Namespace:
     parser.add_argument("--representations", nargs="+", help="Subset of representations to run VRE for")
     parser.add_argument("--output_size", nargs=2, type=int, help="h, w", default=[360, 1280])
     parser.add_argument("--disable_hud", action="store_true")
-    parser.add_argument("--output_destination", choices=["matplotlib", "socket", "stdout"], default="stdout")
+    parser.add_argument("--output_destination", choices=OUTPUT_DESTINATIONS, default="stdout")
     # parameters for video_path='-' or video_path='tcp://ip:port'
     parser.add_argument("--input_size", nargs=2, type=int)
     parser.add_argument("--disable_async_worker", action="store_true",
