@@ -8,7 +8,7 @@ Run with (note: the `-` at the end is important):
 or
 
 ```bash
-./main.py test_video.mp4 | vre_video_player.py - --input_size 720 1280
+./main.py test_video.mp4 | vre_video_player - --input_size 720 1280 --fps 30
 ```
 
 Live edit the `src.py` file such that it returns a new edited frame of the same shape.

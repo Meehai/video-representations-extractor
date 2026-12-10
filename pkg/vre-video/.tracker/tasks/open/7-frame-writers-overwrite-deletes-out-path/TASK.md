@@ -2,6 +2,7 @@
 
 **Created**: 2026-11-19
 **Priority**: 2
+**Closed**: n/a
 
 ## Issue
 

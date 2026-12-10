@@ -69,7 +69,7 @@ Assuming the setup above worked and now you have a webcam device on your linux b
 Once the `/dev/video9` device is setup, you can use the `vre-streaming` from [vre](https://github.com/Meehai/video-representations-extractor/tree/master/examples/vre_streaming) like this:
 
 ```bash
-VRE_DEVICE=cuda MPL=0 ./vre_streaming.py /dev/video9 cfg_rgb_safeuav.yaml | ffplay -f rawvideo -pixel_format rgb24 -video_size 1280x360 -framerate 30 -i -
+VRE_DEVICE=cuda ./vre_streaming.py /dev/video9 cfg_rgb_safeuav.yaml
 ```
 
 Enjoy.

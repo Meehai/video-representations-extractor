@@ -15,7 +15,7 @@ Vendored packages (pinned commits):
 - [image_utils](./image_utils) - image helpers (resize, paste, drawing). Pinned to `370728c`
   on purpose: later commits add breaking changes (typeguard instrumentation, new API) not yet
   fixed in VRE -- do NOT bump blindly.
-- [vre-video](./vre-video) - VRE's video reading/writing library (`import vre_video`). Pinned to `1e04e9e`.
+- [vre-video](./vre-video) - VRE's video reading/writing library (`import vre_video`). Pinned to `2dcbf15`.
 - [overrides](./overrides) - first-party `@overrides` shim from robosim (`robosim/pkg/overrides`), replacing the
   pip `overrides` package. Checks at class-definition time that the method exists in a base class AND that
   its signature matches the base's as written; opt out with `@overrides(check_signature=False)`.
