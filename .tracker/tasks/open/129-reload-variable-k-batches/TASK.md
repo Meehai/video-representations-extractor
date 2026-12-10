@@ -19,4 +19,5 @@ The failure is then hidden by 130.
 ## Done when
 
 - [ ] reloading a batch of variable-K outputs gives the same object array `compute()` gives
+- [x] strict xfail test, on the reload path (a full re-run hits 130 first): `test/vre/unit/test_vre_load_from_disk.py::test_vre_load_from_disk_variable_k_batch`
 - [ ] test: SIFT (or a fake variable-K representation) run twice as above, batch_size 2

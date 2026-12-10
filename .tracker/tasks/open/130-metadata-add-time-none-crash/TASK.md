@@ -18,4 +18,4 @@ Repro: see 129 (second run).
 ## Done when
 
 - [ ] a failed batch is recorded as failed (duration None) whatever the frames' previous stats
-- [ ] unit test on `RepresentationMetadata.add_time(None, ...)` over frames that have a duration
+- [x] strict xfail unit test on `RepresentationMetadata.add_time(None, ...)` over frames that have a duration: `test/vre/unit/test_representation_metadata.py::test_RepresentationMetadata_add_time_none_with_previous_duration`

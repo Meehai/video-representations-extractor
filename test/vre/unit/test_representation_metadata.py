@@ -1,7 +1,8 @@
 from pathlib import Path
+import fcntl
 import json
 import pytest
-from threading import Thread
+from threading import Event, Thread, current_thread
 import time
 
 from vre.representation_metadata import RepresentationMetadata
@@ -86,6 +87,20 @@ def test_RepresentationMetadata_add_time_1(tmp_path: Path):
             "5": None
         }
     }
+
+# The runtime records a failed batch with add_time(None). In a run that adds a format (npz, then npz+png), its frames
+# already have a duration from the earlier run. They must still be recorded as failed, else the error handler throws.
+@pytest.mark.xfail(strict=True, raises=TypeError,
+                   reason="add_time(None) can't record a failed batch over frames that have a previous duration")
+def test_RepresentationMetadata_add_time_none_with_previous_duration(tmp_path: Path):
+    metadata = RepresentationMetadata("repr_metadata", tmp_path / "metadata.json", [0, 1, 2], ["npz"])
+    metadata.add_time(0.2, [0, 1], "run_id", sync=True)
+    metadata2 = RepresentationMetadata("repr_metadata", tmp_path / "metadata.json", [0, 1, 2], ["npz", "png"])
+    assert metadata2.run_stats[0].duration == 0.1 and metadata2.frames_computed() == [] # has a duration, misses png
+    metadata2.add_time(None, [0, 1], "run_id2", sync=True) # the batch failed
+    assert metadata2.frames_failed(run_id="run_id2") == [0, 1]
+    loaded_json = json.load(open(metadata2.disk_location, "r"))
+    assert [loaded_json["run_stats"][k]["duration"] for k in ["0", "1"]] == [None, None]
 
 # N writers on one metadata.json is the real use (N representations/processes). Sync isn't atomic yet: a reader can
 # see the file truncated mid-write (JSONDecodeError) and a run_stats entry is lost. Passes most runs, hence not strict.
@@ -209,6 +224,47 @@ def test_RepresentationMetadata_add_time_in_threads(tmp_path: Path):
             "97": {"duration": 1.0, "formats": ["fmt"], "run_id": "run_id_1"},
             "98": {"duration": 2.0, "formats": ["fmt"], "run_id": "run_id_2"},
             "99": {"duration": 3.0, "formats": ["fmt"], "run_id": "run_id_3"}
+        }
+    }
+    assert loaded_json == expected_json
+
+# Two writers on a fresh metadata.json (N representations/processes): writer A is paused right before its first file
+# lock, after it opened (so created) the file, while writer B runs a full add_time. B must not read A's empty file and
+# A must merge B's frame instead of overwriting it with what it saw before locking.
+@pytest.mark.xfail(reason="RepresentationMetadata creates metadata.json and checks that it exists outside the file "
+                          "lock: a concurrent writer reads it empty and its frame gets overwritten", strict=True)
+def test_RepresentationMetadata_add_time_while_other_writer_creates_file(tmp_path: Path,
+                                                                          monkeypatch: pytest.MonkeyPatch):
+    a_paused, release_a = Event(), Event()
+    real_flock = fcntl.flock
+    def flock_pausing_writer_a(file, operation: int): # pauses writer A once, right before it takes its first lock
+        if current_thread().name == "writer_a" and not a_paused.is_set():
+            a_paused.set()
+            release_a.wait(timeout=5)
+        return real_flock(file, operation)
+    def writer_a():
+        metadata = RepresentationMetadata("repr_metadata", tmp_path / "metadata.json", [0, 1], ["fmt"])
+        metadata.add_time(0.1, [0], "run_a", sync=True)
+        a_paused.set() # a writer that never calls flock is never paused: B then runs after A
+    def writer_b():
+        metadata = RepresentationMetadata("repr_metadata", tmp_path / "metadata.json", [0, 1], ["fmt"])
+        metadata.add_time(0.1, [1], "run_b", sync=True)
+    monkeypatch.setattr(fcntl, "flock", flock_pausing_writer_a)
+
+    (thread_a := Thread(target=writer_a, name="writer_a", daemon=True)).start()
+    a_paused.wait(timeout=5)
+    (thread_b := Thread(target=writer_b, name="writer_b", daemon=True)).start()
+    thread_b.join(timeout=1) # bounded: B may wait for a lock that A already holds
+    release_a.set()
+    thread_a.join(timeout=5)
+    thread_b.join(timeout=5)
+
+    loaded_json = json.load(open(tmp_path / "metadata.json", "r"))
+    expected_json = {
+        "name": "repr_metadata",
+        "run_stats": {
+            "0": {"duration": 0.1, "formats": ["fmt"], "run_id": "run_a"},
+            "1": {"duration": 0.1, "formats": ["fmt"], "run_id": "run_b"},
         }
     }
     assert loaded_json == expected_json
