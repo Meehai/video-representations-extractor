@@ -31,5 +31,5 @@ setup(
     dependency_links=[],
     license="MIT",
     python_requires=">=3.8",
-    scripts=["cli/vre_video_player.py"],
+    scripts=["cli/vre_video_player"],
 )

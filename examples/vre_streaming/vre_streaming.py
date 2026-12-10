@@ -10,21 +10,19 @@ import socket
 import sys
 import os
 import time
+
 import numpy as np
 from vre_video import VREVideo
+from vre_video.video_player import VideoPlayer, VideoState
 from vre_video.readers import FdFrameReader
 from image_utils import image_resize
 
 from vre import VRE, ReprOut
 from vre.representations import build_representations_from_cfg
 from vre.representations.mixins import LearnedRepresentationMixin
-from vre.utils import get_project_root
 from vre.logger import vre_logger as logger
 from vre_repository.vre_image_utils import collage_fn, image_add_title
 from vre_repository import get_vre_repository
-
-sys.path.append(f"{get_project_root()}/pkg/vre-video/examples/vre-video-player")
-from vre_video_player import VideoPlayer, VideoState
 
 os.environ["VRE_COLORIZE_SEMSEG_FAST"] = "1"
 os.environ["VRE_PBAR"] = "0"
