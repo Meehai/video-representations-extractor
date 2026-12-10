@@ -20,6 +20,7 @@ def get_vre_repository() -> dict[str, Type[Representation]]:
     from .semantic_segmentation.mask2former import Mask2Former
     from .normals.depth_svd import DepthNormalsSVD
     from .descriptor.sift import SIFT
+    from .descriptor.superpoint import SuperPoint
     from .embeddings.dinov2 import DinoV2
 
     return {
@@ -38,5 +39,6 @@ def get_vre_repository() -> dict[str, Type[Representation]]:
         "optical-flow/raft": FlowRaft,
         "normals/depth-svd": DepthNormalsSVD,
         "descriptor/sift": SIFT,
+        "descriptor/superpoint": SuperPoint,
         "embeddings/dinov2": DinoV2,
     }
