@@ -20,7 +20,6 @@ from loggez import loggez_logger as logger
 from PIL import Image
 from vre_video import VREVideo
 from vre import Representation, ReprOut, MemoryData
-from image_utils import image_draw_circle, image_resize
 
 from .descriptor_representation import DescriptorRepresentation
 
@@ -63,16 +62,6 @@ class SIFT(DescriptorRepresentation):
         """the number of channels"""
         return 128
 
-    def make_images(self, data: ReprOut) -> np.ndarray:
-        """image representation of SIFT"""
-        res = np.zeros((len(data.output), *data.extra[0]["frame_size"], 3), "uint8")
-        for i in range(len(data.output)):
-            if data.frames[i] is not None:
-                res[i] = image_resize(data.frames[i], *data.extra[0]["frame_size"])
-            for kp in data.extra[i]["keypoints_ij"]:
-                image_draw_circle(res[i], kp, radius=1, color=(0, 0, 255), fill=True, inplace=True)
-        return res
-
     def compute(self, video: VREVideo, ixs: list[int], dep_data: list[ReprOut] | None = None) -> ReprOut:
         """binary representation of SIFT"""
         frames = video[ixs]
@@ -87,33 +76,13 @@ class SIFT(DescriptorRepresentation):
                 max_keypoints=self.max_keypoints, process_scale=self.process_scale)
             res[i] = desc
 
-            keypoints_ij = [(kp.pt[1], kp.pt[0]) for kp in kps] # convert xy -> ij as this is the VRE standard.
+            keypoints_ij = np.array([(kp.pt[1], kp.pt[0]) for kp in kps], np.float32).reshape(-1, 2) # xy -> ij (VRE)
             extra.append({"frame_size": frame.shape[0:2], "keypoints_ij": keypoints_ij,
-                          "angles": [kp.angle for kp in kps], "responses": [kp.response for kp in kps],
-                          "octave": [kp.octave for kp in kps], "sizes": [kp.size for kp in kps] })
+                          "responses": np.array([kp.response for kp in kps], np.float32),
+                          "angles": np.array([kp.angle for kp in kps], np.float32),
+                          "octave": np.array([kp.octave for kp in kps], np.int64),
+                          "sizes": np.array([kp.size for kp in kps], np.float32)})
         return ReprOut(frames=frames, output=MemoryData(res), extra=extra, key=ixs)
-
-    def resize(self, data: ReprOut, new_size: tuple[int, int]) -> ReprOut:
-        new_extras = []
-        for extra in data.extra:
-            if extra["frame_size"] == new_size:
-                new_extras.append(extra)
-                continue
-            dh, dw = new_size[0] / extra["frame_size"][0], new_size[1] / extra["frame_size"][1]
-            new_extra = {k: v for k, v in extra.items() if k not in ("frame_size", "keypoints_ij")}
-            new_extra["frame_size"] = new_size
-            new_extra["keypoints_ij"] = []
-            for kp in extra["keypoints_ij"]:
-                new_extra["keypoints_ij"].append((kp[0] * dh, kp[1] * dw))
-            new_extras.append(new_extra)
-
-        output_images = None
-        if data.output_images is not None:
-            output_images = np.array([image_resize(img, *new_size, interpolation="nearest")
-                                      for img in data.output_images])
-
-        return ReprOut(frames=data.frames, output=data.output, key=data.key, extra=new_extras,
-                       output_images=output_images)
 
 ############################
 # numpy cv2 replacements   #

@@ -12,6 +12,11 @@ def test_sift():
     assert len(out.output) == 1, out
     assert out.output[0].shape[0] <= 10, out.output[0].shape
     assert out.output[0].shape[1] == 128, out.output[0].shape
+    extra, n_keypoints = out.extra[0], len(out.output[0])
+    assert extra["frame_size"] == (64, 128)
+    assert extra["keypoints_ij"].shape == (n_keypoints, 2) and extra["keypoints_ij"].dtype == np.float32 # (row, col)
+    assert extra["responses"].shape == (n_keypoints, ) and (np.diff(extra["responses"]) <= 0).all() # strongest first
+    assert all(extra[k].shape == (n_keypoints, ) for k in ["angles", "octave", "sizes"]) # SIFT's own keys
 
     out_image = sift_repr.make_images(out)
     assert out_image.shape == (1, 64, 128, 3)

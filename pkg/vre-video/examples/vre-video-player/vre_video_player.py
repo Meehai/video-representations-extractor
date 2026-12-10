@@ -166,8 +166,8 @@ def main(args: Namespace):
     reader_kwargs = {}
     if args.video_path == "-":
         reader_kwargs = {"resolution": args.input_size, "fps": args.fps, "async_worker": True}
-    video_container = VideoContainer(VREVideo(args.video_path, **reader_kwargs), font_size=args.hud_font_size,
-                                     font_color=args.hud_font_color)
+    video = VREVideo(args.video_path, **reader_kwargs)
+    video_container = VideoContainer(video, font_size=args.hud_font_size, font_color=args.hud_font_color)
     VideoPlayer(q, video_container).start()
     stats = None if args.stats_path is None else []
     read_loop(video_container, q, stats, args.stats_path)
