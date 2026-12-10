@@ -17,6 +17,7 @@ from image_utils import image_resize
 from vre import VRE, ReprOut
 from vre.representations import build_representations_from_cfg
 from vre.representations.mixins import LearnedRepresentationMixin
+# from vre.utils import get_project_root
 from vre.logger import vre_logger as logger
 from vre_repository.vre_image_utils import collage_fn, image_add_title
 from vre_repository import get_vre_repository
@@ -26,20 +27,25 @@ try: # pylint: disable=all
 except ImportError:
     logger.error("Matplotlib not installed. Cannot use --output_destination=matplotlib")
 
+# sys.path.append(f"{get_project_root()}/pkg/vre-video/examples/vre-video-player")
+# from vre_video_player import 
+
 os.environ["VRE_COLORIZE_SEMSEG_FAST"] = "1"
 os.environ["VRE_PBAR"] = "0"
 
 LATENCIES_MAX_SIZE = 30
+OUTPUT_DESTINATIONS = ["matplotlib", "socket", "stdout", "vre_video_player"]
 
 class _MPLWindow:
     """Minimal interface for matplotlib to adhere to the write/flush pattern of FileIO used below"""
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, output_size: tuple[int, int, int], **kwargs):
         self.figure = plt.figure(*args, **kwargs)
         self.ax = self.figure.gca()
         plt.ion()
-    def write(self, img: np.ndarray):
+        self.output_size = output_size
+    def write(self, data: bytes):
         """write the image to the figure"""
-        plt.imshow(img)
+        plt.imshow(np.frombuffer(data, "uint8").reshape(*self.output_size, 3))
     def flush(self):
         """flushes the figure"""
         plt.draw()
@@ -82,7 +88,7 @@ def get_args() -> Namespace:
     parser.add_argument("--representations", nargs="+", help="Subset of representations to run VRE for")
     parser.add_argument("--output_size", nargs=2, type=int, help="h, w", default=[360, 1280])
     parser.add_argument("--disable_hud", action="store_true")
-    parser.add_argument("--output_destination", choices=["matplotlib", "socket", "stdout"], default="stdout")
+    parser.add_argument("--output_destination", choices=OUTPUT_DESTINATIONS, default="stdout")
     # parameters for video_path='-' or video_path='tcp://ip:port'
     parser.add_argument("--input_size", nargs=2, type=int)
     parser.add_argument("--disable_async_worker", action="store_true",
@@ -127,12 +133,16 @@ def main(args: Namespace):
     vre.set_io_parameters(image_format="png", output_size=video.shape[1:3], binary_format="npz", compress=False)
 
     if args.output_destination == "matplotlib":
-        write_buffer = _MPLWindow(figsize=(12, 6))
+        write_buffer = _MPLWindow(figsize=(12, 6), output_size=args.output_size)
     elif args.output_destination == "socket":
         assert hasattr(video_path, "write") and hasattr(video_path, "flush"), type(video_path)
         write_buffer = video_path
-    else:
+    elif args.output_destination == "vre_video_player":
+        pass
+    elif args.output_destination == "stdout":
         write_buffer = sys.stdout.buffer
+    else:
+        raise NotImplementedError(args.output_destination)
 
     latencies = deque(maxlen=LATENCIES_MAX_SIZE)
     processing_time = 0
@@ -153,7 +163,7 @@ def main(args: Namespace):
                 processing_time = sum(latencies) / len(latencies)
             img = _get_img(res, args.disable_hud, title=f"Frame: {ix}. Processing: {processing_time:.2f}ms",
             output_size=args.output_size)
-            write_buffer.write(img.tobytes() if not isinstance(write_buffer, _MPLWindow) else img)
+            write_buffer.write(img.tobytes())
             write_buffer.flush()
 
             latencies.append(took := (datetime.now() - now).total_seconds())

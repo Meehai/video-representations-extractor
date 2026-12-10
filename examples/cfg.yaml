@@ -119,6 +119,12 @@ representations:
     dependencies: []
     parameters: {}
 
+  superpoint:
+    type: descriptor/superpoint
+    dependencies: []
+    parameters:
+      max_keypoints: 2048
+
   safeuav:
     type: semantic-segmentation/safeuav
     dependencies: []

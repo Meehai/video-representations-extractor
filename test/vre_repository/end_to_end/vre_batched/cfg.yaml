@@ -41,6 +41,13 @@ representations:
       max_keypoints: 500
       process_scale: 0.5
 
+  superpoint:
+    type: descriptor/superpoint
+    dependencies: []
+    parameters:
+      max_keypoints: 500
+      process_scale: 0.5
+
   dinov2_tokens:
     type: embeddings/dinov2
     dependencies: []
