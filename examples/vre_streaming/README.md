@@ -2,12 +2,14 @@
 
 This example will show us various ways to stream from VRE to various external tools.
 
-## Matplotlib
+## VRE video player
 
-The easiest thing we can do is use matplotlib. In order to use matplotlib, we can specify the `output_destination` flag to `matplotlib`.
+The easiest thing we can do is use the tkinter-based [vre video player](../../pkg/vre-video/examples/vre-video-player/). Set the `--output_destination` flag to `vre_video_player`:
 ```bash
-VRE_DEVICE=cuda ./vre_streaming.py VIDEO CONFIG.YAML --output_destination matplotlib
+VRE_DEVICE=cuda ./vre_streaming.py VIDEO CONFIG.YAML --output_destination vre_video_player
 ```
+
+The window can be resized; frames are scaled to fit it (aspect ratio kept). Close it (or press `Esc`) to stop.
 
 By default `--output_destination` is set to stdout, so it must be combined with something that can understand raw video bytes.
 
