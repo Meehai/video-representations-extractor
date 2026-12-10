@@ -1,6 +1,6 @@
 # VRE Video
 
-A python video reader that can read video frames using ffmpeg behind the scenes. Support for PIL/Numpy based directory of frames as well + in memory numpy frames for testing. This repository is used to drive advancements/optimizations and supporting more video formats (thanks to ffmpeg). We have a dummy [video player](examples/vre-video-player/) as well in the examples.
+A python video reader that can read video frames using ffmpeg behind the scenes. Support for PIL/Numpy based directory of frames as well + in memory numpy frames for testing. This repository is used to drive advancements/optimizations and supporting more video formats (thanks to ffmpeg). We have a dummy [video player](#vre-video-player) as well (`vre_video_player`).
 
 Dependencies:
 - `ffmpeg` If you want to use the standard video reader/writer, you need ffmpeg installed in your path.
@@ -26,6 +26,7 @@ Handle venv/conda/uv stuff on your own!
 vre_video/                 # the package
 ├── vre_video.py           # VREVideo: the only public class (readers/writers behind it)
 ├── utils.py               # logger, image_read/image_write, image_add_text (PIL helpers)
+├── video_player.py        # tkinter player: VideoState, VideoPlayer (+ the vre_video_player CLI)
 ├── readers/               # FrameReader base + 4 impls + build_frame_reader() dispatch
 │   ├── frame_reader.py    #   FrameReader ABC (shape/fps/path, __getitem__, __len__)
 │   ├── ffmpeg_frame_reader.py  #   FFmpegFrameReader + FFprobe (mp4/mkv/URLs/v4l2 probe)
@@ -37,15 +38,14 @@ vre_video/                 # the package
     ├── ffmpeg_frame_writer.py
     ├── pil_frame_writer.py
     └── numpy_frame_writer.py
-cli/vre_video_player.py    # tkinter player (installed via setup.py scripts=)
+cli/vre_video_player       # symlink to vre_video/video_player.py (installed via setup.py scripts=)
 examples/
-├── vre-video-player/      # the same dummy video player, self-contained
 └── video-live-coding/     # live-coding demo (main.py + src.py)
 test/
 ├── unit/readers/          # per-reader tests + build_frame_reader dispatch tests
 ├── unit/writers/
 └── integration/           # end-to-end VREVideo read/write tests
-setup.py                   # packaging; scripts=[cli/vre_video_player.py]
+setup.py                   # packaging; scripts=[cli/vre_video_player]
 requirements.txt           # dev deps
 .gitlab-ci.yml             # CI: pylint (excludes test/, examples/) + pytest
 ```
@@ -79,7 +79,34 @@ video = VREVideo("-")
 frame = video[ix] # returns a numpy array
 ```
 
-Used in combination with [vre_video_player](examples/vre-video-player/) (i.e. reading from `/dev/videoXX` webcam).
+Used in combination with [vre_video_player](#vre-video-player) (i.e. reading from `/dev/videoXX` webcam).
+
+# VRE Video Player
+
+The best video player out there. Is your video 30FPS? Well, we can probably do 10FPS at most right now. Does it have
+audio ? Well, we can't have audio. Yet.
+
+Usage:
+```bash
+vre_video_player /path/to/video
+```
+
+Keys: `space` pause, `left`/`right` seek, `-`/`=` speed, `i` toggle the HUD, `Esc` close. The window can be resized.
+
+From python, feed any frames to the player through a queue (used by VRE's `vre_streaming`):
+```python
+from queue import Queue
+from vre_video.video_player import VideoPlayer, VideoState
+q = Queue(maxsize=1)
+VideoPlayer(q, VideoState(frame_shape=(H, W, 3), total_frames=-1, fps=30), daemon=True).start()
+q.put(frame) # (H, W, 3) uint8
+```
+
+## read from stdin
+
+```bash
+command_that_output_bytes | vre_video_player - --input_size H W --fps FPS
+```
 
 # Projects using VRE Video
 

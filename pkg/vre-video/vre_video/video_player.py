@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 vre_video_player - a simple video player using tkinter
-Usage: ./vre_video_player.py VIDEO [--hud_font_color R G B] [--hud_font_size PX] [--input_size H W]
+Usage: ./vre_video_player VIDEO [--hud_font_color R G B] [--hud_font_size PX] [--input_size H W]
 If VIDEO is stdin ("-") or a socket (tcp://), '--input_size' must be set as it's passed to VREVideo.
 """
 import tkinter as tk

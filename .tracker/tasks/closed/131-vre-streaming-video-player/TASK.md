@@ -8,13 +8,13 @@
 
 ## Description
 
-`vre_streaming` shows frames in the tkinter vre video player (`pkg/vre-video/examples/vre-video-player/`) instead of
+`vre_streaming` shows frames in the tkinter vre video player (`vre_video.video_player`, `pkg/vre-video`) instead of
 matplotlib. Branch `vre-streaming-vre-video-player`.
 
 - `--output_destination`: `vre_video_player` (default), `stdout`, `socket`. `matplotlib` is gone.
 - `--output_size`: optional for the player (native collage size if unset), required for stdout/socket, where it must
   match the reader (e.g. `ffplay -video_size WxH`). `_get_frame_shape` runs vre on frame 0 to size the window.
-- Player (`vre_video_player.py`): `VideoContainer` -> `VideoState` dataclass (no `VREVideo` inside, so any producer
+- Player (moved from `examples/vre-video-player/` to `vre_video/video_player.py`, CLI `vre_video_player`): `VideoContainer` -> `VideoState` dataclass (no `VREVideo` inside, so any producer
   can feed it); resizable window, frames scaled to fit (aspect kept); one canvas image item reused (was one per frame,
   unbounded); `close()` on Esc / window X / empty queue (no `TclError`); seeks clamped to `[0, total_frames - 1]`;
   `--hud_font_size` / `--hud_font_color` reach `VideoState`; `--stats_path` dropped (was a stub).

@@ -4,7 +4,7 @@ This example will show us various ways to stream from VRE to various external to
 
 ## VRE video player
 
-The default `--output_destination` is the tkinter-based [vre video player](../../pkg/vre-video/examples/vre-video-player/):
+The default `--output_destination` is the tkinter-based [vre video player](../../pkg/vre-video/README.md#vre-video-player):
 ```bash
 VRE_DEVICE=cuda ./vre_streaming.py VIDEO CONFIG.YAML
 ```
