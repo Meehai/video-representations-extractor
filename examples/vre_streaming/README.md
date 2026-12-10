@@ -74,7 +74,12 @@ And access it at `localhost:9999` (works on chromium at least)
 
 ## Stream from webcam
 
-VRE video supports (via `ffmpeg` ofc) to get data from a `/dev/videoX` device on Linux. Follow this [tutorial](./how2webcam.md) that I made to get a webcam (from a phone for example) as a device on linux. Then pass as `VIDEO` the standard input (via `-`); the output goes to the vre video player (or any of the stuff above). Be careful on the resolutions.
+VRE video supports (via `ffmpeg` ofc) to get data from a `/dev/videoX` device on Linux. Follow this [tutorial](./how2webcam.md) that I made to get a webcam (from a phone for example) as a device on linux. Then pass as `VIDEO` the standard input (via `-`); the output goes to the vre video player (or any of the stuff above). Be careful on the resolutions. The bytes on stdin must be raw `rgb24` frames of exactly `--input_size H W`, so always set `-pix_fmt rgb24` and scale
+with `-vf scale=W:H` (`-video_size` only works as an input option, i.e. for `v4l2`). The same works for a video file:
+
+```bash
+ffmpeg -i VIDEO -vf scale=960:540 -pix_fmt rgb24 -f rawvideo - | VRE_DEVICE=cuda ./vre_streaming.py - CONFIG.YAML --input_size 540 960
+```
 
 ```bash
 ffmpeg \

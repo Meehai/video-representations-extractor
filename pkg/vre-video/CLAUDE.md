@@ -28,7 +28,7 @@ test/
 ├── unit/readers/          # per-reader tests + build_frame_reader dispatch tests
 ├── unit/writers/
 └── integration/           # end-to-end VREVideo read/write tests
-.tracker/todos/            # task tracker, mirrors GitLab work items (see below)
+.tracker/tasks/            # task tracker, mirrors GitLab work items (see below)
 setup.py                   # packaging; scripts=[cli/vre_video_player]
 requirements.txt           # dev deps (drifts from setup.py on purpose)
 .gitlab-ci.yml             # CI: pylint (excludes test/, examples/) + pytest
@@ -50,14 +50,22 @@ python -m pylint --rcfile=.pylintrc $(git ls-files "*.py" | grep -v "test/\|exam
 
 ## Task tracker
 
-Tasks live in `.tracker/todos/` with `open/` and `closed/` subdirs — a mirror of the GitLab work-item board. One task = one dir `NN-slug/` containing `TASK.md` (`NN` is the upstream work-item iid, global across open/closed). Status comes from the directory, not the file. Header format:
+[task-tracker-py](https://pypi.org/project/task-tracker-py/) format: `.tracker/tasks/{open,closed}/<id>-<slug>/TASK.md`, a mirror of the GitLab work-item board (`<id>` is the upstream work-item iid). Status comes from the directory. Header:
 
 ```
 # Task title
 
-**Created**: YYYY-MM-DD
-**Closed**: YYYY-MM-DD   (closed tasks only)
-**Priority**: 1
+**Created**: 2026-04-21
+**Priority**: 2
+**Closed**: n/a
 ```
 
-Then a short body with whatever context matters, plus the upstream work-item link. When a task is done, move its dir from `open/` to `closed/` and add the `**Closed**` field. Keep the mirror in sync with upstream (e.g. when an upstream issue closes, close it here).
+`**Closed**` is `n/a` in `open/`, an ISO date in `closed/`. Priority: positive int, higher = more urgent. IDs: 1..N, no gaps, unique across open/closed. Then a short body with whatever context matters, plus the upstream work-item link.
+
+```bash
+task -d .tracker/tasks check   # validate format, IDs, open/closed status
+task -d .tracker/tasks ls      # open tasks by priority
+task -d .tracker/tasks close --id 3   # move to closed/, stamp **Closed**
+```
+
+Keep the mirror in sync with upstream (e.g. when an upstream issue closes, close it here).

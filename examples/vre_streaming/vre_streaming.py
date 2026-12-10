@@ -50,11 +50,6 @@ class _VREVideoWindow:
     def flush(self):
         """flushes the window"""
 
-def _get_frame_shape(vre: VRE, args: Namespace) -> tuple[int, int, int]:
-    """shape of the streamed frame (collage of the representations + hud + optional resize): runs vre on frame 0"""
-    img = _get_img(vre[0], args.disable_hud, title="Frame: 0. Processing: 0.00ms", output_size=args.output_size)
-    return img.shape
-
 def _get_img(res: dict[str, ReprOut], disable_hud: bool, title: str,
              output_size: tuple[int, int] | None) -> np.ndarray | None:
     repr_names = list(res.keys())
@@ -114,7 +109,9 @@ def main(args: Namespace):
     vre.set_io_parameters(image_format="png", output_size=video.shape[1:3], binary_format="npz", compress=False)
 
     if args.output_destination == "vre_video_player":
-        write_buffer = _VREVideoWindow(frame_shape=_get_frame_shape(vre, args), fps=video.fps)
+        # Run VRE on the first image so we know the shape of the output and assume it doesn't change
+        frame_shape = _get_img(vre[0], args.disable_hud, title="", output_size=args.output_size).shape
+        write_buffer = _VREVideoWindow(frame_shape=frame_shape, fps=video.fps)
     elif args.output_destination == "socket":
         assert hasattr(video_path, "write") and hasattr(video_path, "flush"), type(video_path)
         write_buffer = video_path
@@ -126,6 +123,7 @@ def main(args: Namespace):
     latencies = deque(maxlen=LATENCIES_MAX_SIZE)
     processing_time = 0
     start = datetime.now()
+    title = f"Frame: n/a. Processing: n/a (FPS: n/a)"
     while True:
         # Note: suport important to not do list() here because len(fd_frame_reader)==2**31
         for i in range(len(video)):
@@ -140,16 +138,15 @@ def main(args: Namespace):
                 logger.info(f"StopIteration raised at {ix=}. Exitting.")
                 raise e
 
-            if ix % (LATENCIES_MAX_SIZE // 2) == 0 and len(latencies) > 0:
+            if len(latencies) > 0 and (ix % (LATENCIES_MAX_SIZE // 2) == 0 or len(latencies) == 10):
                 processing_time = sum(latencies) / len(latencies)
-
-            title = f"Frame: {ix}. Processing: {processing_time:.2f}ms"
+                title = f"Frame: {ix}. Processing: {processing_time:.2f}ms (FPS: {1000/processing_time:.2f})"
             img = _get_img(res, args.disable_hud, title=title, output_size=args.output_size)
             write_buffer.write(img.tobytes())
             write_buffer.flush()
 
-            latencies.append(took := (datetime.now() - now).total_seconds())
-            time.sleep(max((1 / video.fps) - took, 0))
+            latencies.append(took := (datetime.now() - now).total_seconds()  * 1000) # ms
+            time.sleep(max((1 / video.fps) - took / 1000, 0))
 
 def get_args() -> Namespace:
     """cli args"""

@@ -1,8 +1,8 @@
 # Change resolution based on v4l2 driver
 
 **Created**: 2025-06-21
-**Closed**: 2025-06-23
 **Priority**: 2
+**Closed**: 2025-06-23
 
 ffplay does this:
 

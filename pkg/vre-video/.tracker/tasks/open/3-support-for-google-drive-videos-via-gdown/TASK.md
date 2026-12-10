@@ -2,6 +2,7 @@
 
 **Created**: 2025-10-22
 **Priority**: 2
+**Closed**: n/a
 
 Download and read videos directly from a public Google Drive link (see #4 for an example use case).
 
