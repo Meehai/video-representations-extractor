@@ -62,7 +62,7 @@ class VideoPlayer(threading.Thread):
             self.video_state.fps_multiplier = min(self.video_state.fps_multiplier * 2, 4.0)
             logger.info(f"Speed: {self.video_state.fps_multiplier}x")
         if e.keycode == 9: # esc
-            logger.info(f"ESC pressed, closing")
+            logger.info("ESC pressed, closing")
             self.close()
         if e.keycode == 65: # space
             self.video_state.is_paused = not self.video_state.is_paused
