@@ -123,7 +123,7 @@ def main(args: Namespace):
     latencies = deque(maxlen=LATENCIES_MAX_SIZE)
     processing_time = 0
     start = datetime.now()
-    title = f"Frame: n/a. Processing: n/a (FPS: n/a)"
+    title = "Frame: n/a. Processing: n/a (FPS: n/a)"
     while True:
         # Note: suport important to not do list() here because len(fd_frame_reader)==2**31
         for i in range(len(video)):
@@ -138,9 +138,10 @@ def main(args: Namespace):
                 logger.info(f"StopIteration raised at {ix=}. Exitting.")
                 raise e
 
-            if len(latencies) > 0 and (ix % (LATENCIES_MAX_SIZE // 2) == 0 or len(latencies) == 10):
+            if len(latencies) > 0:
                 processing_time = sum(latencies) / len(latencies)
                 title = f"Frame: {ix}. Processing: {processing_time:.2f}ms (FPS: {1000/processing_time:.2f})"
+
             img = _get_img(res, args.disable_hud, title=title, output_size=args.output_size)
             write_buffer.write(img.tobytes())
             write_buffer.flush()
