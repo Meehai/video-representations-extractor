@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 vre_video_player - a simple video player using tkinter
-Usage: ./vre_video_player.py VIDEO [--hud_font_color 255 0 0] [--hud_font_size R G B] [--input_size H W]
+Usage: ./vre_video_player.py VIDEO [--hud_font_color R G B] [--hud_font_size PX] [--input_size H W]
 If VIDEO is stdin ("-") or a socket (tcp://), '--input_size' must be set as it's passed to VREVideo.
 """
 import tkinter as tk
@@ -153,7 +153,7 @@ def get_args() -> Namespace:
     parser.add_argument("--input_size", nargs=2, type=int, help="Must be set if video_path is a socket or stdin")
     parser.add_argument("--fps", type=float, help="Must be set if video_path is a socket or stdin. If webcam, use 1.")
     parser.add_argument("--hud_font_size", type=int, help="Size in pixels. If not set, will use a default")
-    parser.add_argument("--hud_font_color", help="R G B tuple. If not set, defaults to white.", nargs=3, type=int)
+    parser.add_argument("--hud_font_color", help="R G B tuple. If not set, defaults to red.", nargs=3, type=int)
     args = parser.parse_args()
     if args.video_path == "-":
         assert args.input_size is not None, "--input_size must be set when reading frames from socket/stdin"
@@ -169,7 +169,7 @@ def main(args: Namespace):
     video = VREVideo(args.video_path, **reader_kwargs)
     video_state = VideoState(frame_shape=video.frame_shape, total_frames=len(video), fps=video.fps,
                              video_path=args.video_path, font_size=args.hud_font_size,
-                             font_color=(args.hud_font_color or (255, 0, 0)))
+                             font_color=tuple(args.hud_font_color or (255, 0, 0)))
     VideoPlayer(q, video_state).start()
     read_loop(video, video_state, q)
 
