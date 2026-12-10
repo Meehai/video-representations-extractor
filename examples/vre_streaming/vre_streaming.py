@@ -34,14 +34,14 @@ OUTPUT_DESTINATIONS = ["socket", "stdout", "vre_video_player"]
 TIMEOUT_WRITE_S = 1
 
 class _VREVideoWindow:
-    def __init__(self, output_size: tuple[int, int, int], fps: float):
+    def __init__(self, output_size: tuple[int, int], fps: float):
         video_state = VideoState(frame_shape=(*output_size, 3), total_frames=-1, fps=fps, show_hud=False)
         self.output_size = output_size
         self.q = Queue(maxsize=1)
         VideoPlayer(self.q, video_state, daemon=True).start()
 
     def write(self, data: bytes):
-        """write the image to the figure"""
+        """write the image to the window"""
         img = np.frombuffer(data, "uint8").reshape(*self.output_size, 3)
         try:
             self.q.put(img, timeout=TIMEOUT_WRITE_S)
@@ -50,7 +50,7 @@ class _VREVideoWindow:
             sys.exit(0)
 
     def flush(self):
-        """flushes the figure"""
+        """flushes the window"""
 
 def _get_img(res: dict[str, ReprOut], disable_hud: bool, title: str, output_size: tuple[int, int]) -> np.ndarray | None:
     repr_names = list(res.keys())
@@ -149,6 +149,7 @@ def main(args: Namespace):
         # Note: suport important to not do list() here because len(fd_frame_reader)==2**31
         for i in range(len(video)):
             now = datetime.now()
+            # TODO: We should use VideoState from vre_video_player. Currently it is not respected.
             ix = int((now - start).total_seconds() * video.fps) % len(video) if args.realtime else i
             try:
                 res = vre[ix]

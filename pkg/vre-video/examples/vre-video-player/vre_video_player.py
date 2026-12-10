@@ -51,9 +51,10 @@ class VideoPlayer(threading.Thread):
         self.root: tk.Tk | None = None
         self.canvas: tk.Canvas | None = None
         self._image_item: int | None = None
-        self._photo: tk.PhotoImage | None = None
+        self._photo: ImageTk.PhotoImage | None = None
         self._frame_counter = 0
         self._fps_counter = np.full(100, dtype=np.float32, fill_value=float("nan"))
+        self._closed: bool = False
 
     def on_key_press(self, e: tk.Event):
         """event callback for key presses"""
@@ -64,40 +65,46 @@ class VideoPlayer(threading.Thread):
             self.video_state.fps_multiplier = min(self.video_state.fps_multiplier * 2, 4.0)
             logger.info(f"Speed: {self.video_state.fps_multiplier}x")
         if e.keycode == 9: # esc
-            self.root.destroy()
+            logger.info(f"ESC pressed, closing")
+            self.close()
         if e.keycode == 65: # space
             self.video_state.is_paused = not self.video_state.is_paused
         if e.keycode == 113: # left arrow -> jump half a second back
-            logger.debug((self.video_state.current_frame,
-                          round(self.video_state.current_frame - self.video_state.fps // 3)))
-            self.video_state.current_frame = int(self.video_state.current_frame - self.video_state.fps // 3)
+            prev_frame = max(0, self.video_state.current_frame + self.video_state.fps // 3)
+            logger.info(f"Going back from {self.video_state.current_frame} to {prev_frame}")
+            self.video_state.current_frame = int(prev_frame)
         if e.keycode == 114: # right arrow -> jump half a second forward
-            logger.debug((self.video_state.current_frame,
-                          round(self.video_state.current_frame + self.video_state.fps // 3)))
-            self.video_state.current_frame = int(self.video_state.current_frame + self.video_state.fps // 3)
+            next_frame = min(self.video_state.total_frames, self.video_state.current_frame + self.video_state.fps // 3)
+            logger.info(f"Going forward from {self.video_state.current_frame} to {next_frame}")
+            self.video_state.current_frame = int(next_frame)
         if e.char == "i":
             self.video_state.show_hud = not self.video_state.show_hud
 
     def run(self):
         """main loop of the window thread"""
         self.root = tk.Tk()
+        self.root.protocol("WM_DELETE_WINDOW", self.close)
         self.root.title(self.video_state.video_path)
         self.canvas = tk.Canvas(self.root, width=self.video_state.frame_shape[1],
-                                height=self.video_state.frame_shape[0], highlightthickness=False)
+                                height=self.video_state.frame_shape[0], highlightthickness=0)
         self.canvas.pack(fill=tk.BOTH, expand=True)
         self.canvas.bind("<KeyPress>", self.on_key_press)
         self.canvas.focus_set()
         self._image_item = self.canvas.create_image(0, 0, anchor=tk.NW)
 
         while True:
-            self.root.update()
             now = datetime.now()
+            self.root.update()
+            if self._closed:
+                break
+
             try:
                 img_arr = self.queue.get(block=True, timeout=TIMEOUT_READ_S * 10**(self._frame_counter == 0)) # * 10s
             except Empty:
                 logger.warning("Empty queue. Exitting")
-                self.root.destroy()
+                self.close()
                 break
+
             if self.video_state.show_hud:
                 avg_fps = np.nanmean(self._fps_counter) if self._frame_counter > 0 else 0
                 text = ""
@@ -122,6 +129,11 @@ class VideoPlayer(threading.Thread):
             if not self.video_state.is_paused:
                 took = (datetime.now() - now).total_seconds()
                 self._fps_counter[self._frame_counter % len(self._fps_counter)] = 1 / took
+
+    def close(self):
+        """Closes the video player"""
+        self._closed = True
+        self.root.destroy()
 
 def read_loop(video: VREVideo, video_state: VideoState, q: Queue):
     """simply reads the current frame as given by video.current_frame and writes to the queue."""
