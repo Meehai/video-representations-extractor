@@ -111,12 +111,12 @@ CUDA_VISIBLE_DEVICES=0,1 vre_parallel --n_workers 2 VIDEO [--frames L..R] <all t
 
 ## vre_streaming
 
-A script that reads frame by frame (or by batches) from a video and a vre config and outputs to various external tools used for streaming: matplotlib, ffplay, mpv/vlc (via ffmpeg+tcp) or html5 (via ffmpeg+HLS). By default it outputs the image raw bytes to stdout, so be careful :)
+A script that reads frame by frame (or by batches) from a video and a vre config and outputs to various external tools used for streaming: the vre video player (tkinter), ffplay, mpv/vlc (via ffmpeg+tcp) or html5 (via ffmpeg+HLS). By default it opens a vre video player window. With `--output_destination stdout|socket` it writes raw RGB bytes, so `--output_size H W` is required and must match the reader.
 
 Usage:
 ```bash
-MPL=1 vre_streaming test_video.mp4 # matplotlib, requires no external tools
-vre_streaming VIDEO.mp4 | ffplay -f rawvideo -pixel_format rgb24 -video_size 1280x360 -framerate 30 -i - # ffplay
+vre_streaming VIDEO.mp4 CFG.yaml # vre video player (tkinter window), requires no external tools
+vre_streaming VIDEO.mp4 CFG.yaml --output_destination stdout --output_size 360 1280 | ffplay -f rawvideo -pixel_format rgb24 -video_size 1280x360 -framerate 30 -i - # ffplay
 ```
 
 See [here](../../../examples/vre_streaming/README.md) for more examples.
