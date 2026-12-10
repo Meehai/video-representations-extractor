@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """
 vre_video_player - a simple video player using tkinter
-Usage: ./vre_video_player.py VIDEO [--hud_font_color 255 0 0] [--hud_font_size R G B] [--stats_path STATS.CSV]
-                                    [--input_size H W]
+Usage: ./vre_video_player.py VIDEO [--hud_font_color 255 0 0] [--hud_font_size R G B] [--input_size H W]
 If VIDEO is stdin ("-") or a socket (tcp://), '--input_size' must be set as it's passed to VREVideo.
 """
 import tkinter as tk
@@ -34,8 +33,6 @@ class VideoState:
     font_size: int | None = None
     current_frame: int = 0
     video_path: str = ""
-    stats_path: str | None = None
-    stats: list = field(default_factory=list)
     show_hud: bool = True
 
     def __post_init__(self):
@@ -70,11 +67,12 @@ class VideoPlayer(threading.Thread):
         if e.keycode == 65: # space
             self.video_state.is_paused = not self.video_state.is_paused
         if e.keycode == 113: # left arrow -> jump half a second back
-            prev_frame = max(0, self.video_state.current_frame + self.video_state.fps // 3)
+            prev_frame = max(0, self.video_state.current_frame - self.video_state.fps // 3)
             logger.info(f"Going back from {self.video_state.current_frame} to {prev_frame}")
             self.video_state.current_frame = int(prev_frame)
         if e.keycode == 114: # right arrow -> jump half a second forward
-            next_frame = min(self.video_state.total_frames, self.video_state.current_frame + self.video_state.fps // 3)
+            next_frame = min(self.video_state.total_frames - 1,
+                             self.video_state.current_frame + self.video_state.fps // 3)
             logger.info(f"Going forward from {self.video_state.current_frame} to {next_frame}")
             self.video_state.current_frame = int(next_frame)
         if e.char == "i":
@@ -144,13 +142,6 @@ def read_loop(video: VREVideo, video_state: VideoState, q: Queue):
             logger.info(f"Program closed: {e}")
             sys.exit(0)
 
-        if video_state.stats_path is not None:
-            raise NotImplementedError
-            # stats.append(datetime.now().replace(tzinfo=None).isoformat())
-            # if len(stats) % 100 == 0 and len(stats) > 0:
-            #     with open(stats_path, "w" if len(stats) == 100 else "a") as fp:
-            #         fp.write("frame,timestmap\n"+"\n".join(f"{i},{row}" for i, row in enumerate(stats)))
-
         next_frame = (video_state.current_frame + (not video_state.is_paused)) % len(video)  # +0 or +1
         video_state.current_frame = int(next_frame)
         time.sleep(1 / (video.fps * video_state.fps_multiplier))
@@ -161,7 +152,6 @@ def get_args() -> Namespace:
     parser.add_argument("video_path")
     parser.add_argument("--input_size", nargs=2, type=int, help="Must be set if video_path is a socket or stdin")
     parser.add_argument("--fps", type=float, help="Must be set if video_path is a socket or stdin. If webcam, use 1.")
-    parser.add_argument("--stats_path", help="If set, it will output a per-frame stats file with timestamps for fps")
     parser.add_argument("--hud_font_size", type=int, help="Size in pixels. If not set, will use a default")
     parser.add_argument("--hud_font_color", help="R G B tuple. If not set, defaults to white.", nargs=3, type=int)
     args = parser.parse_args()
@@ -178,7 +168,7 @@ def main(args: Namespace):
         reader_kwargs = {"resolution": args.input_size, "fps": args.fps, "async_worker": True}
     video = VREVideo(args.video_path, **reader_kwargs)
     video_state = VideoState(frame_shape=video.frame_shape, total_frames=len(video),
-                             fps=video.fps, video_path=args.video_path, stats_path=args.stats_path)
+                             fps=video.fps, video_path=args.video_path)
     VideoPlayer(q, video_state).start()
     read_loop(video, video_state, q)
 

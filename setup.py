@@ -66,8 +66,8 @@ setup(
         # testing, linter, docs
         "opdoc==0.2.3",
         "pylint==4.1.4",
-        "pytest",
-        "pytest-rerunfailures",
+        "pytest==9.2.0",
+        "pytest-rerunfailures==16.7",
     ],
     extras_require={
         "cpu": [
