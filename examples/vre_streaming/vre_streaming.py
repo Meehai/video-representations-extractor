@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any
 from pathlib import Path
 from collections import deque
-from queue import Queue
+from queue import Queue, Full
 import socket
 import sys
 import os
@@ -35,14 +35,20 @@ TIMEOUT_WRITE_S = 1
 
 class _VREVideoWindow:
     def __init__(self, output_size: tuple[int, int, int], fps: float):
-        video_state = VideoState(frame_shape=(*output_size, 3), total_frames=-1, fps=fps)
+        video_state = VideoState(frame_shape=(*output_size, 3), total_frames=-1, fps=fps, show_hud=False)
         self.output_size = output_size
         self.q = Queue(maxsize=1)
-        self.video_player = VideoPlayer(self.q, video_state).start()
+        VideoPlayer(self.q, video_state, daemon=True).start()
+
     def write(self, data: bytes):
         """write the image to the figure"""
         img = np.frombuffer(data, "uint8").reshape(*self.output_size, 3)
-        self.q.put(img, timeout=TIMEOUT_WRITE_S)
+        try:
+            self.q.put(img, timeout=TIMEOUT_WRITE_S)
+        except Full:
+            logger.info("Player window closed. Exitting.")
+            sys.exit(0)
+
     def flush(self):
         """flushes the figure"""
 
@@ -153,8 +159,8 @@ def main(args: Namespace):
                 raise e
             if ix % (LATENCIES_MAX_SIZE // 2) == 0 and len(latencies) > 0:
                 processing_time = sum(latencies) / len(latencies)
-            img = _get_img(res, args.disable_hud, title=f"Frame: {ix}. Processing: {processing_time:.2f}ms",
-            output_size=args.output_size)
+            img = _get_img(res, args.disable_hud,
+                           title=f"Frame: {ix}. Processing: {processing_time:.2f}ms", output_size=args.output_size)
             write_buffer.write(img.tobytes())
             write_buffer.flush()
 

@@ -43,13 +43,15 @@ class VideoState:
 
 class VideoPlayer(threading.Thread):
     """with the help of the chat-ge-pe-tees"""
-    def __init__(self, queue: Queue, video_state: VideoState):
-        super().__init__()
+    def __init__(self, queue: Queue, video_state: VideoState, **kwargs):
+        super().__init__(**kwargs)
         self.queue = queue
         self.video_state = video_state
 
         self.root: tk.Tk | None = None
         self.canvas: tk.Canvas | None = None
+        self._image_item: int | None = None
+        self._photo: tk.PhotoImage | None = None
         self._frame_counter = 0
         self._fps_counter = np.full(100, dtype=np.float32, fill_value=float("nan"))
 
@@ -81,10 +83,11 @@ class VideoPlayer(threading.Thread):
         self.root = tk.Tk()
         self.root.title(self.video_state.video_path)
         self.canvas = tk.Canvas(self.root, width=self.video_state.frame_shape[1],
-                                height=self.video_state.frame_shape[0])
-        self.canvas.pack()
+                                height=self.video_state.frame_shape[0], highlightthickness=False)
+        self.canvas.pack(fill=tk.BOTH, expand=True)
         self.canvas.bind("<KeyPress>", self.on_key_press)
         self.canvas.focus_set()
+        self._image_item = self.canvas.create_image(0, 0, anchor=tk.NW)
 
         while True:
             self.root.update()
@@ -104,8 +107,17 @@ class VideoPlayer(threading.Thread):
                 img_arr = image_add_text(img_arr, text=text, position=(0, 18), font_size_px=self.video_state.font_size,
                                          font_color=self.video_state.font_color)
 
-            photo = ImageTk.PhotoImage(image=Image.fromarray(img_arr))
-            self.canvas.create_image(0, 0, anchor=tk.NW, image=photo)
+            pil_img = Image.fromarray(img_arr)
+            cw, ch, w, h = self.canvas.winfo_width(), self.canvas.winfo_height(), pil_img.width, pil_img.height
+            # Resize the image based on the video player size
+            if cw > 1 and ch > 1: # canvas is 1x1 until the window is mapped
+                scale = min(cw / w, ch / h)
+                new_size = (max(1, round(w * scale)), max(1, round(h * scale)))
+                pil_img = pil_img.resize(new_size, Image.Resampling.BILINEAR)
+
+            self._photo = ImageTk.PhotoImage(image=pil_img)
+            self.canvas.itemconfig(self._image_item, image=self._photo)
+
             self._frame_counter += 1
             if not self.video_state.is_paused:
                 took = (datetime.now() - now).total_seconds()
