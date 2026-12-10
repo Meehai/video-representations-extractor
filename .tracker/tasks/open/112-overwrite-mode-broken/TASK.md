@@ -20,3 +20,7 @@ also, if I patch it:
 ```
 
 it fails later
+
+Why: `DataWriter` wipes the format dirs but `.repr_metadata.json` survives, and `RepresentationMetadata` merges its old stats back: every frame is skipped, the run reports 0 computed and leaves the dirs empty.
+
+Strict xfail test (the fix drops the mark): `test/vre/unit/test_vre_output_dir_exists_mode.py::test_vre_run_overwrite_recomputes_every_frame`.

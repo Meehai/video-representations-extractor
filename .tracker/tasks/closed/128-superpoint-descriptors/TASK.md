@@ -31,7 +31,7 @@ Known caveats (not addressed here):
 ## Done when
 
 - [x] code applied, registered in `get_vre_repository()`
-- [ ] weights uploaded to the weights repository as `descriptor/superpoint/weights/superpoint_v6_from_tf.pth`
+- [x] weights uploaded to the weights repository as `descriptor/superpoint/weights/superpoint_v6_from_tf.pth`
 - [x] bit-identical with the reference on cpu and cuda
 - [x] unit + integration tests, `vre_batched` e2e cfg, `examples/cfg.yaml`, superpoint README
-- [ ] review gate green in CI
+- [x] review gate green in CI (!267, pipeline 3178922439)
