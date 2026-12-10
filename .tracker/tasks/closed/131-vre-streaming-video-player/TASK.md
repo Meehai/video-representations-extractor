@@ -25,7 +25,7 @@ matplotlib. Branch `vre-streaming-vre-video-player`.
 Memory: ~1.9 GB RES is torch + CUDA + weights, same with `--output_destination stdout`; the player adds ~50 MB.
 
 Known caveats (not addressed here):
-- `--realtime` ignores the player's pause / seek / speed keys (`VideoState` is not read back by `vre_streaming`).
+- `--realtime` ignores the player's pause / seek / speed keys (`VideoState` is not read back by `vre_streaming`, see 132).
 - stdin/tcp input: frame 0 is consumed by `_get_frame_shape` and not shown.
 - The player edits live in `pkg/vre-video` only; they go upstream (vre-video) after the merge, then the pin is bumped.
 
