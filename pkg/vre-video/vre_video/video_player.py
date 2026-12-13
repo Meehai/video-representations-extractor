@@ -82,7 +82,7 @@ class VideoPlayer(threading.Thread):
         """main loop of the window thread"""
         self.root = tk.Tk()
         self.root.protocol("WM_DELETE_WINDOW", self.close)
-        self.root.title(self.video_state.video_path)
+        self.root.title(f"VRE video player {self.video_state.video_path}")
         self.canvas = tk.Canvas(self.root, width=self.video_state.frame_shape[1],
                                 height=self.video_state.frame_shape[0], highlightthickness=0)
         self.canvas.pack(fill=tk.BOTH, expand=True)

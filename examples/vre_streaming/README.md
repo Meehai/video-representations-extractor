@@ -11,6 +11,8 @@ VRE_DEVICE=cuda ./vre_streaming.py VIDEO CONFIG.YAML
 
 Frames are shown at their native size (the collage of the representations), unless `--output_size H W` is set. The window can be resized; frames are scaled to fit it (aspect ratio kept). Close it (or press `Esc`) to stop.
 
+The collage grid is the closest square for the number of representations. Set it with `--rows_cols R C`; `0` on one side computes it from the other (e.g. `--rows_cols 1 0` puts all the representations on one row).
+
 `--output_destination stdout` (and `socket`) writes raw RGB bytes, so it must be combined with something that can understand raw video bytes. `--output_size H W` is then required and must match the reader's frame size (i.e. `-video_size WxH` for ffplay/ffmpeg).
 
 ## FFplay

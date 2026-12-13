@@ -1,13 +1,11 @@
 import pytest
-from vre_repository.vre_image_utils.vre_image_utils import _get_rows_cols, collage_fn, image_blend
+from vre_repository.vre_image_utils.vre_image_utils import _get_rows_cols, collage_fn, image_blend, image_add_title
 import numpy as np
 
 def test_get_rows_cols():
     assert _get_rows_cols(n_imgs=9, rows_cols=None) == (3, 3)
     assert _get_rows_cols(n_imgs=10, rows_cols=None) == (3, 4)
     assert _get_rows_cols(n_imgs=9, rows_cols=(2, 5)) == (2, 5)
-    with pytest.raises(AssertionError):
-        _get_rows_cols(n_imgs=9, rows_cols=(2, 4)) == (2, 5)
     assert _get_rows_cols(n_imgs=9, rows_cols=(2, -1)) == (2, 5)
     assert _get_rows_cols(n_imgs=9, rows_cols=(2, None)) == (2, 5)
     assert _get_rows_cols(n_imgs=9, rows_cols=(-1, 5)) == (2, 5)
@@ -28,6 +26,24 @@ def test_collage_fn_1():
     images = np.random.randint(0, 255, size=(3, 420, 420, 3), dtype=np.uint8)
     collage = collage_fn(images)
     assert collage.shape == (840, 840, 3)
+
+def test_collage_fn_single_image():
+    image = np.random.randint(0, 255, size=(420, 420, 3), dtype=np.uint8)
+    assert np.array_equal(collage_fn([image]), image)
+    assert np.array_equal(collage_fn([image], titles=["title"]), image_add_title(image, "title"))
+    assert np.array_equal(collage_fn([image], pad_bottom=20, pad_right=30), image)
+    assert collage_fn([image], rows_cols=(1, 2)).shape == (420, 840, 3)
+    with pytest.raises(AssertionError):
+        collage_fn([])
+
+def test_collage_fn_rows_cols():
+    images = np.random.randint(0, 255, size=(3, 420, 420, 3), dtype=np.uint8)
+    collage = collage_fn(images, rows_cols=(1, 4))
+    assert collage.shape == (420, 1680, 3)
+    assert np.array_equal(collage[:, 0:1260], np.concatenate(images, axis=1))
+    assert (collage[:, 1260:] == 0).all()
+    with pytest.raises(ValueError):
+        collage_fn(images, rows_cols=(1, 2))
 
 def test_collage_fn_pad_1():
     images = np.random.randint(0, 255, size=(3, 420, 420, 3), dtype=np.uint8)

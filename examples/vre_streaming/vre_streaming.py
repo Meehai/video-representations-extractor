@@ -50,8 +50,8 @@ class _VREVideoWindow:
     def flush(self):
         """flushes the window"""
 
-def _get_img(res: dict[str, ReprOut], disable_hud: bool, title: str,
-             output_size: tuple[int, int] | None) -> np.ndarray | None:
+def _get_img(res: dict[str, ReprOut], disable_hud: bool, title: str, output_size: tuple[int, int] | None,
+             rows_cols: tuple[int, int] | None) -> np.ndarray | None:
     repr_names = list(res.keys())
     if all(res[r].output_images is None for r in res):
         print("Image format not set, not images were computed. Skipping.")
@@ -59,11 +59,8 @@ def _get_img(res: dict[str, ReprOut], disable_hud: bool, title: str,
     assert all(len(res[r].key) == 1 for r in repr_names), f"computed for batch >1 which is not allowed: {res}"
 
     imgs = [res[r].output_images[0] if res[r].output_images is not None else None for r in repr_names]
-    if len(imgs) > 1:
-        res = collage_fn(imgs, titles=None if disable_hud else repr_names)
-    else:
-        res = imgs[0] if disable_hud else image_add_title(imgs[0], repr_names[0])
-    res = res if disable_hud else image_add_title(res, title)
+    collage = collage_fn(imgs, rows_cols=rows_cols, titles=None if disable_hud else repr_names)
+    res = collage if disable_hud else image_add_title(collage, title)
     if output_size is not None:
         res = image_resize(res, *output_size)
     return res
@@ -108,10 +105,15 @@ def main(args: Namespace):
     vre.set_compute_params(batch_size=1)
     vre.set_io_parameters(image_format="png", output_size=video.shape[1:3], binary_format="npz", compress=False)
 
+    # Run a 'dry-run' to see that everything works and we also compute frame_shape.
+    first_res = vre[0]
+    order = args.representations or list(first_res.keys())
+    first_img = _get_img(first_res, args.disable_hud, title="", output_size=args.output_size, rows_cols=args.rows_cols)
+    logger.info(f"Succesfully run on first frame. Representations: {order}. Frame shape: {first_img.shape}")
+
     if args.output_destination == "vre_video_player":
         # Run VRE on the first image so we know the shape of the output and assume it doesn't change
-        frame_shape = _get_img(vre[0], args.disable_hud, title="", output_size=args.output_size).shape
-        write_buffer = _VREVideoWindow(frame_shape=frame_shape, fps=video.fps)
+        write_buffer = _VREVideoWindow(frame_shape=first_img.shape, fps=video.fps)
     elif args.output_destination == "socket":
         assert hasattr(video_path, "write") and hasattr(video_path, "flush"), type(video_path)
         write_buffer = video_path
@@ -132,6 +134,7 @@ def main(args: Namespace):
             ix = int((now - start).total_seconds() * video.fps) % len(video) if args.realtime else i
             try:
                 res = vre[ix]
+                res = {k: res[k] for k in order}
                 if isinstance(video.reader, FdFrameReader): # for streaming, we use the internal counter for frame ix
                     ix = video.reader.current_frame_ix
             except StopIteration as e:
@@ -142,7 +145,7 @@ def main(args: Namespace):
                 processing_time = sum(latencies) / len(latencies)
                 title = f"Frame: {ix}. Processing: {processing_time:.2f}ms (FPS: {1000/processing_time:.2f})"
 
-            img = _get_img(res, args.disable_hud, title=title, output_size=args.output_size)
+            img = _get_img(res, args.disable_hud, title=title, output_size=args.output_size, rows_cols=args.rows_cols)
             write_buffer.write(img.tobytes())
             write_buffer.flush()
 
@@ -156,6 +159,8 @@ def get_args() -> Namespace:
     parser.add_argument("config_path", type=Path)
     # generic parameters
     parser.add_argument("--output_size", type=int, nargs=2, help="(h, w). Must be set if output_dest is stdout/socket")
+    parser.add_argument("--rows_cols", type=int,nargs=2,
+                        help="(r, c). The grid shape for collage_fn. If not set: square based on #representations")
     parser.add_argument("--realtime", action="store_true")
     parser.add_argument("--representations", nargs="+", help="Subset of representations to run VRE for")
     parser.add_argument("--disable_hud", action="store_true")
