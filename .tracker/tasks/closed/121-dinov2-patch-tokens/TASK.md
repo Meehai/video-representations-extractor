@@ -2,7 +2,7 @@
 
 **Created**: 2026-11-16
 **Priority**: 2
-**Closed**: n/a
+**Closed**: 2026-12-13
 
 **Labels**: representation
 
@@ -26,4 +26,4 @@ Known caveats (not addressed here):
 
 - [x] code (`dinov2.py`, `embedding_representation.py` docstring), on branch `dinov2-tokens`
 - [x] unit + integration tests, e2e cfg, dinov2 README, `test/manual/dinov2/check_hf_parity.py`
-- [ ] review gate green in CI
+- [x] review gate green in CI (merged dee1549, master pipeline 3074105165)
