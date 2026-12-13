@@ -33,5 +33,6 @@ Known caveats (not addressed here):
 - [x] code applied, registered in `get_vre_repository()`
 - [x] same depth as the authors' code on all 9 variants, cpu and cuda (`test/manual/depth_anything_v2/check_reference_parity.py`)
 - [x] unit + integration tests, `vre_batched` e2e cfg, `examples/cfg.yaml`, README
-- [ ] weights uploaded to the weights repository as `depth/depth_anything_v2/weights/depth_anything_v2_<variant>.pth`
+- [x] weights uploaded to the weights repository as `depth/depth_anything_v2/weights/depth_anything_v2_<variant>.pth`
+  (HF 208aad6)
 - [ ] review gate green in CI
