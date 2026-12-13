@@ -31,8 +31,10 @@ class FdFrameReader(FrameReader):
         self.lock = Lock()
         self.current_frame: np.ndarray | None = np.zeros((*resolution, 3), dtype=np.uint8)
         self.current_frame_ix = 0
+        self.worker: Thread | None = None # the async reader thread; it ends when the stream does
         if self.async_worker:
-            Thread(target=self._read_frame_worker, daemon=True).start()
+            self.worker = Thread(target=self._read_frame_worker, daemon=True)
+            self.worker.start()
 
     @property
     def shape(self) -> tuple[int, int, int, int]:
@@ -46,14 +48,14 @@ class FdFrameReader(FrameReader):
     def path(self) -> str:
         return str(self.data)
 
-    def _read_one_frame(self) -> np.ndarray:
+    def _read_one_frame(self) -> np.ndarray | None:
         raw_frame, frame = None, None
         try:
             raw_frame = self.data.read(self.width * self.height * 3)
         except ValueError as e:
             if str(e) not in ("I/O operation on closed file", "read of closed file"):
                 raise e
-        if raw_frame is not None and len(raw_frame) != 0:
+        if raw_frame is not None and len(raw_frame) == self.width * self.height * 3: # a short read is the end
             frame = np.frombuffer(raw_frame, dtype=np.uint8).reshape((self.height, self.width, 3))
         if frame is not None and (self.current_frame is None or not np.array_equal(frame, self.current_frame)):
             self.current_frame_ix += 1
@@ -67,6 +69,8 @@ class FdFrameReader(FrameReader):
                 break
             with self.lock:
                 self.current_frame = frame
+        with self.lock:
+            self.current_frame = None # end of stream: __getitem__ raises StopIteration, not the last frame forever
         logger.debug("read frame worked closed")
 
     def __getitem__(self, ix: int | list[int] | np.ndarray | slice) -> np.ndarray:
