@@ -5,7 +5,7 @@ Per-frame depth with [Depth Anything V2](https://github.com/DepthAnything/Depth-
 with the same module names, so their checkpoints load as-is.
 
 ```yaml
-depth_da2:
+da2:
   type: depth/depth-anything-v2
   dependencies: []
   parameters:

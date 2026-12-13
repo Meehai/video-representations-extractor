@@ -60,9 +60,9 @@ representations:
       compute_backward_flow: False
       delta: 1
 
-  normals_svd(depth_dpt):
+  normals_svd(dpt):
     type: normals/depth-svd
-    dependencies: [depth_dpt]
+    dependencies: [dpt]
     parameters:
       sensor_fov: 75
       sensor_size: [3840, 2160]
@@ -100,12 +100,12 @@ representations:
       model_id: "47429163_0"
       disk_data_argmax: True
 
-  depth_dpt:
+  dpt:
     type: depth/dpt
     dependencies: []
     parameters: {}
 
-  depth_da2:
+  da2:
     type: depth/depth-anything-v2
     dependencies: []
     parameters:
