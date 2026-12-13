@@ -9,6 +9,9 @@ Documentation at: [link](https://video-representations-extractor.gitlab.io/video
 ```bash
 conda create -n vre python=3.12 anaconda # CI runs 3.12; setup.py requires >=3.11
 pip install video-representations-extractor
+# streaming. Try this first, it streams the data in a local video player
+[VRE_DEVICE=cuda CUDA_VISIBLE_DEVICES=0] vre_streaming example/video.mp4 --config_path example/cfg.yaml --representations rgb safeuav
+# batched. This stores the data in a directory, one npz file per frame and representation.
 [VRE_DEVICE=cuda CUDA_VISIBLE_DEVICES=0] vre example/video.mp4 --config_path example/cfg.yaml -o example/output
 ```
 

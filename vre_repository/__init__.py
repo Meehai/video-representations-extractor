@@ -22,6 +22,7 @@ def get_vre_repository() -> dict[str, Type[Representation]]:
     from .descriptor.sift import SIFT
     from .descriptor.superpoint import SuperPoint
     from .embeddings.dinov2 import DinoV2
+    from .object_recognition.yolo import YOLO
 
     return {
         "color/rgb": RGB,
@@ -41,4 +42,5 @@ def get_vre_repository() -> dict[str, Type[Representation]]:
         "descriptor/sift": SIFT,
         "descriptor/superpoint": SuperPoint,
         "embeddings/dinov2": DinoV2,
+        "object-recognition/yolo": YOLO,
     }
