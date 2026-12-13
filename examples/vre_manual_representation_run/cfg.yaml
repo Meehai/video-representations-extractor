@@ -17,13 +17,13 @@ representations:
       denoising_steps: 4
       ensemble_size: 1
       processing_resolution: 768
-  depth_dpt:
+  dpt:
     type: depth/dpt
     dependencies: []
     parameters: {}
-  normals_svd(depth_dpt):
+  normals_svd(dpt):
     type: normals/depth-svd
-    dependencies: [depth_dpt]
+    dependencies: [dpt]
     parameters:
       sensor_fov: 75
       sensor_size: [3840, 2160]
