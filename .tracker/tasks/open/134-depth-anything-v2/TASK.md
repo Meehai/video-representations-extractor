@@ -22,6 +22,9 @@ checkpoints as-is, same depth as their code. Branch `depth-anything-v2`.
 - Weights: `depth/depth_anything_v2/weights/depth_anything_v2_<variant>.pth`, HF `depth-anything/Depth-Anything-V2-*`.
   Small Apache-2.0, Base/Large CC-BY-NC-4.0 (upstream README); metric HF cards say Apache-2.0.
 - e2e (`vre_batched`): DA2-small replaces `depth/dpt` (~3x faster on cpu), `normals/depth-svd` uses it.
+  mask2former is dropped from it too: 32s of the ~59s run; fastsam and safeuav cover segmentation (the
+  task-mapped e2e keeps its precomputed mask2former outputs). CI weights cache bumped to v3, so the e2e caches
+  drop the checkpoints they no longer use.
 
 Known caveats (not addressed here):
 - `(1 / disparity).clip(0, 1)` depends on each network's scale: vitl's disparities are ~100x vits', so its values
