@@ -2,7 +2,7 @@
 
 **Created**: 2026-12-13
 **Priority**: 2
-**Closed**: n/a
+**Closed**: 2026-12-13
 
 **Labels**: representation
 
@@ -33,4 +33,4 @@ Known caveats (not addressed here):
 - [x] same objects as ultralytics on all 5 variants, cpu and cuda (`test/manual/yolo/check_reference_parity.py`)
 - [x] unit + integration tests, `vre_batched` e2e cfg, `examples/cfg.yaml`, yolo README
 - [x] weights uploaded to the weights repository as `object_recognition/yolo/weights/yolo11{n,s,m,l,x}.pt` (HF 416a923)
-- [ ] review gate green in CI
+- [x] review gate green in CI (merged 6070a17, master pipeline 3192390248)
