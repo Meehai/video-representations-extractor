@@ -1,4 +1,4 @@
-# Video Representation Extractor
+# Video Representations Extractor
 
 ![logo](logo.png)
 

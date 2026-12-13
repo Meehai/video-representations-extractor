@@ -77,10 +77,10 @@ And access it at `localhost:9999` (works on chromium at least)
 ## Stream from webcam
 
 VRE video supports (via `ffmpeg` ofc) to get data from a `/dev/videoX` device on Linux. Follow this [tutorial](./how2webcam.md) that I made to get a webcam (from a phone for example) as a device on linux. Then pass as `VIDEO` the standard input (via `-`); the output goes to the vre video player (or any of the stuff above). Be careful on the resolutions. The bytes on stdin must be raw `rgb24` frames of exactly `--input_size H W`, so always set `-pix_fmt rgb24` and scale
-with `-vf scale=W:H` (`-video_size` only works as an input option, i.e. for `v4l2`). The same works for a video file:
+with `-vf scale=W:H` (`-video_size` only works as an input option, i.e. for `v4l2`). The same works for a video file or a network stream (e.g. HLS), but add `-re` before `-i` so ffmpeg sends frames at their native rate. Without it, ffmpeg decodes as fast as it can (the whole file, or each HLS segment at once) and, since the stdin reader keeps only the latest frame, you only see a frame now and then. A `/dev/videoX` device is already real time, so it needs no `-re`:
 
 ```bash
-ffmpeg -i VIDEO -vf scale=960:540 -pix_fmt rgb24 -f rawvideo - | VRE_DEVICE=cuda ./vre_streaming.py - CONFIG.YAML --input_size 540 960
+ffmpeg -re -i VIDEO -vf scale=960:540 -pix_fmt rgb24 -f rawvideo - | VRE_DEVICE=cuda ./vre_streaming.py - CONFIG.YAML --input_size 540 960
 ```
 
 ```bash
@@ -96,8 +96,8 @@ VRE_DEVICE=cuda ./vre_streaming.py - CONFIG.YAML --input_size 480 640
 Here's another test you can try using a public webcam:
 
 ```bash
-ffmpeg -i https://w3.webcamromania.ro/busteni/index.m3u8 -f rawvideo -pix_fmt rgb24 - | \
-CUDA_VISIBLE_DEVICES=0 VRE_DEVICE=cuda ./vre_streaming.py - cfg.yaml --input_size 800 1280 --representations rgb yolo
+ffmpeg -re -i https://w3.webcamromania.ro/busteni/index.m3u8 -f rawvideo -pix_fmt rgb24 - | \
+VRE_DEVICE=cuda ./vre_streaming.py - cfg.yaml --input_size 800 1280 --representations rgb yolo
 ```
 
 Note: If you are testing vre_streaming for an mp4 video and you don't want your frames to be skipped (like it'd happen for a continuous streaming session, like webcam), then also use `--disable_async_worker` that enables a sync (frame by frame) reader. For actual real-time streaming, keep it on, otherwise you will experience great lag.
@@ -141,8 +141,8 @@ ssh -N -L 6000:localhost:5000 REMOTE_SERVER
 And switch to `nc localhost 6000` instead of `nc REMOTE_SERVER 5000` which goes through the SSH tunnel.
 
 #### Other stuff you can do
-- ffmpeg -i video_path (instead of `v4l2`) with `nc` and `--output_destination socket`
-- ffmpeg -i video_path and use `--output_destination stdout` and pipe from the server to ffplay
+- `ffmpeg -re -i video_path` (instead of `v4l2`) with `nc` and `--output_destination socket`
+- `ffmpeg -re -i video_path` and use `--output_destination stdout` and pipe from the server to ffplay
   - the webcam is on device 1 which sends frame by frame to the processing server
   - the output is one the processing server
   - note: these can be on the same machine
