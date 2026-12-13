@@ -92,9 +92,9 @@ representations:
       compute_backward_flow: False
       delta: 1
 
-  normals_svd(depth_dpt):
+  normals_svd(depth_da2):
     type: normals/depth-svd
-    dependencies: [depth_dpt]
+    dependencies: [depth_da2]
     parameters:
       sensor_fov: 75
       sensor_size: [3840, 2160]
@@ -117,10 +117,11 @@ representations:
       model_id: "49189528_1"
       disk_data_argmax: True
 
-  depth_dpt:
-    type: depth/dpt
+  depth_da2: # depth anything v2 small: ~3x faster than depth/dpt on cpu
+    type: depth/depth-anything-v2
     dependencies: []
-    parameters: {}
+    parameters:
+      variant: vits
 
   safeuav:
     type: semantic-segmentation/safeuav

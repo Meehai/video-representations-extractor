@@ -105,6 +105,12 @@ representations:
     dependencies: []
     parameters: {}
 
+  depth_da2:
+    type: depth/depth-anything-v2
+    dependencies: []
+    parameters:
+      variant: ${oc.env:DA2_VARIANT,vits} # vits, vitb, vitl; metric_{hypersim,vkitti}_vit{s,b,l}
+
   depth_marigold:
     type: depth/marigold
     dependencies: []

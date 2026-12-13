@@ -14,6 +14,7 @@ def get_vre_repository() -> dict[str, Type[Representation]]:
     from .edges.dexined import DexiNed
     from .depth.dpt import DepthDpt
     from .depth.marigold import Marigold
+    from .depth.depth_anything_v2 import DepthAnythingV2
     from .optical_flow.rife import FlowRife
     from .optical_flow.raft import FlowRaft
     from .semantic_segmentation.safeuav import SafeUAV
@@ -34,6 +35,7 @@ def get_vre_repository() -> dict[str, Type[Representation]]:
         "edges/dexined": DexiNed,
         "depth/dpt": DepthDpt,
         "depth/marigold": Marigold,
+        "depth/depth-anything-v2": DepthAnythingV2,
         "semantic-segmentation/safeuav": SafeUAV,
         "semantic-segmentation/mask2former": Mask2Former,
         "optical-flow/rife": FlowRife,
