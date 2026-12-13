@@ -140,3 +140,9 @@ representations:
       pool: ${oc.env:DINOV2_POOL,mean}
       gem_p: 3
       input_size: [378, 672]
+
+  yolo:
+    type: object-recognition/yolo
+    dependencies: []
+    parameters:
+      variant: ${oc.env:YOLO_VARIANT,yolo11n}

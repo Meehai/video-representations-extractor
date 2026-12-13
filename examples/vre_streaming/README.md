@@ -91,6 +91,13 @@ ffmpeg \
 VRE_DEVICE=cuda ./vre_streaming.py - CONFIG.YAML --input_size 480 640
 ```
 
+Here's another test you can try using a public webcam:
+
+```bash
+ffmpeg -i https://w3.webcamromania.ro/busteni/index.m3u8 -f rawvideo -pix_fmt rgb24 - | \
+CUDA_VISIBLE_DEVICES=0 VRE_DEVICE=cuda ./vre_streaming.py - cfg.yaml --input_size 800 1280 --representations rgb yolo
+```
+
 Note: If you are testing vre_streaming for an mp4 video and you don't want your frames to be skipped (like it'd happen for a continuous streaming session, like webcam), then also use `--disable_async_worker` that enables a sync (frame by frame) reader. For actual real-time streaming, keep it on, otherwise you will experience great lag.
 
 ## Stream from video but with vre_streaming on a remote server
