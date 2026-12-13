@@ -55,7 +55,7 @@ class FdFrameReader(FrameReader):
                 raise e
         if raw_frame is not None and len(raw_frame) != 0:
             frame = np.frombuffer(raw_frame, dtype=np.uint8).reshape((self.height, self.width, 3))
-        if self.current_frame is None or not np.allclose(frame, self.current_frame):
+        if frame is not None and (self.current_frame is None or not np.array_equal(frame, self.current_frame)):
             self.current_frame_ix += 1
         return frame
 

@@ -19,7 +19,6 @@ def _get_rows_cols(n_imgs: int, rows_cols: tuple[int | None, int | None] | None)
         rows_cols[0] = n_imgs // rows_cols[1] + (n_imgs % rows_cols[1] != 0)
     if rows_cols[1] == -1:
         rows_cols[1] = n_imgs // rows_cols[0] + (n_imgs % rows_cols[0] != 0)
-    assert rows_cols[0] * rows_cols[1] >= n_imgs, (rows_cols, n_imgs)
     return rows_cols[0], rows_cols[1]
 
 def collage_fn(images: list[np.ndarray], rows_cols: tuple[int, int] = None, pad_bottom: int = 0,
@@ -52,9 +51,11 @@ def collage_fn(images: list[np.ndarray], rows_cols: tuple[int, int] = None, pad_
             res.append(new_img)
         return res
 
-    assert len(images) > 1, "Must give at least two images to the collage"
+    assert len(images) > 0, "At least one image is required"
     rows_cols = _get_rows_cols(len(images), rows_cols)
-    if np.prod(rows_cols) > len(images):
+    if (prod := np.prod(rows_cols)) != len(images):
+        if prod < len(images):
+            raise ValueError(f"rows_cols: {rows_cols} < n images: {len(images)}")
         logger.debug2(f"rows_cols: {rows_cols} greater than n images: {len(images)}. Padding with black images!")
     assert not all(x is None for x in images), "All images are None"
 
